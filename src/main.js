@@ -1833,7 +1833,6 @@ for (const side of [-1, 1]) {
   addVehiclePart(new THREE.SphereGeometry(0.085, 12, 10), indicatorMaterial, [side * 0.91, 0.84, 2.40]);
   addVehiclePart(new THREE.BoxGeometry(0.15, 0.075, 0.035), vehicleReverseLampMaterial, [side * 0.25, 0.76, 2.405]);
 }
-const trafficChrome
 const trafficChrome = new THREE.MeshStandardMaterial({ color: 0x8d9aa1, metalness: 0.78, roughness: 0.28 });
 const trafficRubberTrim = new THREE.MeshStandardMaterial({ color: 0x0d1216, roughness: 0.9 });
 const trafficPlateMat = new THREE.MeshStandardMaterial({ color: 0xd9ded9, roughness: 0.7 });
