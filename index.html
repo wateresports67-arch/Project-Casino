@@ -4,8 +4,8 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#050506" />
-    <meta name="description" content="Project Casino — explore a cinematic luxury resort with friends." />
-    <title>Project Casino</title>
+    <meta name="description" content="Project GTA X — a third-person open-world city exploration game." />
+    <title>Project GTA X</title>
     <link rel="icon" type="image/png" href="./assets/project-casino-logo.png" />
   </head>
   <body>
@@ -13,9 +13,9 @@
       <div id="game-root"></div>
       <div id="hud" aria-hidden="true">
         <div class="top-left">
-          <img class="brand-mark-image" src="./assets/project-casino-logo.png" alt="Project Casino logo" />
+          <img class="brand-mark-image" src="./assets/project-casino-logo.png" alt="Project GTA X logo" />
           <div>
-            <div class="hud-kicker">PROJECT CASINO</div>
+            <div class="hud-kicker">PROJECT GTA X</div>
             <div class="hud-location" id="location-label">THE GRAND ATRIUM</div>
           </div>
         </div>
@@ -39,10 +39,10 @@
       <div id="start-screen" class="screen start-screen visible">
         <div class="screen-card start-card">
           <div class="studio-wordmark"><span class="studio-monogram">RZ</span><span class="studio-wordmark-copy"><strong>RyZe Studios</strong><small>PRESENTS</small></span></div>
-          <img class="title-logo" src="./assets/project-casino-logo.png" alt="Project Casino" />
+          <img class="title-logo" src="./assets/project-casino-logo.png" alt="Project GTA X" />
           <div class="eyebrow">A SHARED LUXURY RESORT EXPLORATION</div>
-          <h1>PROJECT<br /><em>CASINO</em></h1>
-          <p>Explore a cinematic casino resort, meet friends, and walk the grand atrium together.</p>
+          <h1>PROJECT<br /><em>GTA X</em></h1>
+          <p>Explore a living city, meet friends, and discover what waits beyond the boulevard.</p>
 
           <section class="multiplayer-panel" aria-label="Online multiplayer room">
             <div class="panel-heading">
@@ -74,12 +74,12 @@
         </div>
       </div>
 
-      <div id="pause-screen" class="screen pause-screen" role="dialog" aria-modal="true" aria-label="Project Casino pause menu">
+      <div id="pause-screen" class="screen pause-screen" role="dialog" aria-modal="true" aria-label="Project GTA X pause menu">
         <div class="pause-shell">
           <header class="pause-header">
             <div class="pause-brand">
               <img src="./assets/project-casino-logo.png" alt="" />
-              <div><strong>PROJECT CASINO</strong><span>RYZE STUDIOS · RESORT EXPLORATION</span></div>
+              <div><strong>PROJECT GTA X</strong><span>RYZE STUDIOS · OPEN-WORLD CITY</span></div>
             </div>
             <div class="pause-header-status"><span class="pause-live-dot"></span><span id="pause-session-status">SOLO SESSION</span><span class="pause-header-divider">/</span><span id="pause-room-status">NOT IN A ROOM</span></div>
           </header>
@@ -95,8 +95,8 @@
             <section class="pause-page active" data-pause-page="map" role="tabpanel">
               <div class="pause-map-layout">
                 <div class="pause-map-frame">
-                  <div class="pause-map-heading"><span>THE RESORT</span><small>PROPERTY DIRECTORY · PROJECT CASINO</small></div>
-                  <svg class="resort-map" viewBox="0 0 820 470" role="img" aria-label="Illustrated map of the Project Casino resort">
+                  <div class="pause-map-heading"><span>THE RESORT</span><small>CITY DIRECTORY · PROJECT GTA X</small></div>
+                  <svg class="resort-map" viewBox="0 0 820 470" role="img" aria-label="Illustrated map of the Project GTA X city district">
                     <defs>
                       <pattern id="map-grid" width="28" height="28" patternUnits="userSpaceOnUse"><path d="M28 0H0V28" fill="none" stroke="#9aa9a8" stroke-opacity=".13" stroke-width="1"/></pattern>
                       <linearGradient id="map-gold" x1="0" x2="1"><stop stop-color="#d49a55"/><stop offset="1" stop-color="#f1cf91"/></linearGradient>
@@ -157,14 +157,14 @@
               <div class="pause-room-row"><div><small>MULTIPLAYER SERVER</small><strong id="pause-online-server">Not connected</strong></div></div>
             </section>
             <section class="pause-page" data-pause-page="game" role="tabpanel">
-              <div class="pause-page-heading"><span>GAME</span><small>PROJECT CASINO · RYZE STUDIOS</small></div>
+              <div class="pause-page-heading"><span>GAME</span><small>PROJECT GTA X · RYZE STUDIOS</small></div>
               <div class="pause-game-layout">
                 <div><div class="pause-game-mark">PC</div><h2>YOUR RESORT<br /><em>IS WAITING.</em></h2><p>Pick up where you left off, adjust your experience, or return to the title screen.</p></div>
                 <div class="pause-game-actions"><button id="resume-button" class="pause-action-primary" type="button">RESUME EXPLORING <span>↗</span></button><button id="pause-open-settings" class="pause-action-secondary" type="button">SETTINGS</button><button id="pause-return-title" class="pause-action-secondary" type="button">RETURN TO TITLE</button></div>
               </div>
             </section>
           </main>
-          <footer class="pause-footer"><div class="pause-footer-brand">RYZE STUDIOS <span>×</span> PROJECT CASINO</div><div class="pause-footer-controls"><kbd>ESC</kbd> RESUME <span>·</span> <kbd>ENTER</kbd> SELECT <span>·</span> <kbd>←</kbd><kbd>→</kbd> CHANGE TAB</div><div class="pause-footer-version">VERSION 0.9.0</div></footer>
+          <footer class="pause-footer"><div class="pause-footer-brand">RYZE STUDIOS <span>×</span> PROJECT GTA X</div><div class="pause-footer-controls"><kbd>ESC</kbd> RESUME <span>·</span> <kbd>ENTER</kbd> SELECT <span>·</span> <kbd>←</kbd><kbd>→</kbd> CHANGE TAB</div><div class="pause-footer-version">VERSION 0.9.0</div></footer>
         </div>
       </div>
 
@@ -260,8 +260,8 @@
       <div id="loading-screen" class="loading-screen">
         <div class="loading-inner">
           <div class="studio-wordmark loading-wordmark"><span class="studio-monogram">RZ</span><span class="studio-wordmark-copy"><strong>RyZe Studios</strong><small>PRESENTS</small></span></div>
-          <img class="loading-logo-image" src="./assets/project-casino-logo.png" alt="Project Casino" />
-          <div class="loading-game-title">PROJECT <em>CASINO</em></div>
+          <img class="loading-logo-image" src="./assets/project-casino-logo.png" alt="Project GTA X" />
+          <div class="loading-game-title">PROJECT <em>GTA X</em></div>
           <div class="loading-title">PREPARING THE RESORT</div>
           <div class="loading-track"><span></span></div>
           <div class="loading-footer">A RYZE STUDIOS PRODUCTION</div>
