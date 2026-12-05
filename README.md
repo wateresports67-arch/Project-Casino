@@ -5,6 +5,7 @@ A downloadable Windows desktop **third-person open-world city roleplay game** bu
 ## Current features (v0.9.1)
 
 - Third-person over-the-shoulder camera by default; press **V** to toggle first person
+- Drivable city sedan: approach and press **E** to enter or exit; use **W/S** to drive/reverse, **A/D** to steer, and **Space** to brake
 - Remappable keyboard actions for movement, sprint, jump, camera switching, and pause
 - Controller movement and right-stick camera look, with remappable action buttons and adjustable stick deadzone
 - Camera-relative movement, mouse look, remappable keyboard defaults (WASD, Shift, Space, V, Esc), and mouse-wheel camera zoom
