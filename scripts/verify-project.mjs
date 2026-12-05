@@ -39,7 +39,7 @@ for (const required of [
 for (const relative of [
   'index.html','src/main.js','src/joe-frumple.js','src/style.css','electron/main.cjs',
   'electron/preload.cjs','server/index.cjs','server/package.json','render.yaml',
-  'assets/project-casino-logo.png','assets/project-casino.ico','START_GAME.bat',
+  'assets/project-casino-logo.png','assets/project-gta-x.ico','START_GAME.bat',
   'BUILD_WINDOWS_EXE.bat','MULTIPLAYER_SETUP.md','UPDATE_SETUP.md'
 ]) if (!exists(relative)) errors.push(`Missing project file: ${relative}`);
 
