@@ -32,9 +32,10 @@
           <strong>PARCEL RUN</strong>
           <small id="city-mission-objective">Reach the blue checkpoint in the Northside District.</small>
         </div>
-        <div id="vehicle-speedometer" class="vehicle-speedometer" aria-label="Vehicle speed">
+        <div id="vehicle-speedometer" class="vehicle-speedometer" aria-label="Vehicle speed and condition">
           <div class="vehicle-speed-main"><strong id="vehicle-speed-value">0</strong><span>MPH</span></div>
           <div class="vehicle-gear"><small>GEAR</small><strong id="vehicle-gear-value">N</strong></div>
+          <div class="vehicle-condition"><div><small>BODY CONDITION</small><strong id="vehicle-condition-value">100%</strong></div><div class="vehicle-condition-track"><i id="vehicle-condition-fill"></i></div></div>
         </div>
         <div id="vehicle-controls-hint" class="vehicle-controls-hint">W / S DRIVE <span>•</span> A / D STEER <span>•</span> SPACE BRAKE <span>•</span> E EXIT</div>
         <div class="bottom-right" id="fps-counter">-- FPS</div>
@@ -88,7 +89,7 @@
           </aside>
         </main>
 
-        <footer class="start-footer"><span>RYZE STUDIOS <i></i> PROJECT GTA X</span><span>THIRD-PERSON OPEN WORLD <i></i> VERSION 0.10.7</span></footer>
+        <footer class="start-footer"><span>RYZE STUDIOS <i></i> PROJECT GTA X</span><span>THIRD-PERSON OPEN WORLD <i></i> VERSION 0.10.8</span></footer>
       </div>
 
       <div id="pause-screen" class="screen pause-screen" role="dialog" aria-modal="true" aria-label="Project GTA X pause menu">
@@ -195,7 +196,7 @@
               </div>
             </section>
           </main>
-          <footer class="pause-footer"><div class="pause-footer-brand">RYZE STUDIOS <span>×</span> PROJECT GTA X</div><div class="pause-footer-controls"><kbd>ESC</kbd> RESUME <span>·</span> <kbd>ENTER</kbd> SELECT <span>·</span> <kbd>←</kbd><kbd>→</kbd> CHANGE TAB</div><div class="pause-footer-version">VERSION 0.10.7</div></footer>
+          <footer class="pause-footer"><div class="pause-footer-brand">RYZE STUDIOS <span>×</span> PROJECT GTA X</div><div class="pause-footer-controls"><kbd>ESC</kbd> RESUME <span>·</span> <kbd>ENTER</kbd> SELECT <span>·</span> <kbd>←</kbd><kbd>→</kbd> CHANGE TAB</div><div class="pause-footer-version">VERSION 0.10.8</div></footer>
         </div>
       </div>
 
@@ -264,7 +265,7 @@
               <p class="settings-note">NPC dialogue includes subtitle sizing and background opacity. Press E near a dealer or guest to hear a voice line.</p>
             </section>
             <section class="settings-page" data-page="updates">
-              <div class="update-version">Installed version <strong id="installed-version">0.10.7</strong></div>
+              <div class="update-version">Installed version <strong id="installed-version">0.10.8</strong></div>
               <p class="settings-note" id="update-status">Update checks are available in installed desktop builds.</p>
               <button id="check-updates" class="lobby-button" type="button">CHECK FOR UPDATES</button>
               <button id="download-update" class="lobby-button" type="button" hidden>DOWNLOAD UPDATE</button>

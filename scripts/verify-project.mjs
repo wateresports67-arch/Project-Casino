@@ -14,7 +14,7 @@ const main = read('src/main.js');
 const css = read('src/style.css');
 
 if (pkg.name !== 'project-gta-x') errors.push('package.json name must be project-gta-x.');
-if (pkg.version !== '0.10.7') errors.push(`Expected package version 0.10.7, found ${pkg.version}.`);
+if (pkg.version !== '0.10.8') errors.push(`Expected package version 0.10.8, found ${pkg.version}.`);
 if (pkg.main !== 'electron/main.cjs') errors.push('Electron entry point is missing or incorrect.');
 
 const ids = [...html.matchAll(/\bid=["']([^"']+)["']/g)].map(match => match[1]);
@@ -24,12 +24,18 @@ const idSet = new Set(ids);
 if (!html.includes('GTA X Roleplay logo') || !html.includes('mir-s3-cdn-cf.behance.net/projects/404/')) errors.push('Supplied GTA X Roleplay logo is not wired into the HTML.');
 if (!main.includes('new THREE.FogExp2(0x8eabc0, 0.0025)')) errors.push('Atmospheric exponential fog setup is missing.');
 if (!css.includes('pause-map-frame { order: 2; }') || !css.includes('pause-map-details {\n  order: 1;')) errors.push('Right-side map and left-side pause details layout is missing.');
-if (!html.includes('data-pause-tab="settings"') || !html.includes('data-pause-tab="game"') || !html.includes('data-pause-tab="online"') || !css.includes('PROJECT GTA X 0.10.7 — architectural detail and traffic')) errors.push('Map-led cinematic pause interface is incomplete.');
+if (!html.includes('data-pause-tab="settings"') || !html.includes('data-pause-tab="game"') || !html.includes('data-pause-tab="online"') || !css.includes('.pause-map-layout') || !css.includes('.pause-map-frame { order: 2; }') || !html.includes('pause-footer-version">VERSION 0.10.8')) errors.push('Map-led cinematic pause interface is incomplete.');
+if (!css.includes('PROJECT GTA X 0.10.8 — vehicle dynamics and body-condition HUD.')) errors.push('Vehicle condition HUD styling is missing.');
 if (!html.includes('id="loading-artwork"') || !html.includes('id="loading-progress"') || !main.includes('showStoryLoading(60000)') || !main.includes('LOADING STORY MODE')) errors.push('60-second cinematic story loading sequence is incomplete.');
 if (!html.includes('start-screen-shade') || !html.includes('start-online-panel') || !html.includes('ENTER STORY MODE')) errors.push('Cinematic title screen layout is incomplete.');
 if (!css.includes('.start-screen-shade') || !css.includes('.start-layout') || !css.includes('.start-online-panel')) errors.push('Cinematic title screen styles are missing.');
 if (/casinoCredits|blackjackState|slots-spin|data-roulette-bet|roulette-wheel|blackjack-table|slot-reels|casino-panel|casino-shell/.test(main + html + css)) errors.push('Legacy chance-game logic or presentation remains.');
 if (!main.includes('function updateVehicleDriving') || !main.includes('function enterDrivableVehicle')) errors.push('Drivable vehicle controls are missing.');
+if (!main.includes('function applyVehicleImpact') || !main.includes('vehicle.damage') || !main.includes('vehicleDamageMarks')) errors.push('Vehicle crash damage and visual response are missing.');
+if (!main.includes('function repairPlayerVehicle') || !main.includes('isNearVehicleRepairBay')) errors.push('Vehicle service-bay repair interaction is missing.');
+if (!main.includes('trafficVehiclePrototype.add(mesh)') || !main.includes("style === 'taxi'") || !main.includes("style === 'delivery'")) errors.push('Detailed traffic vehicle variants are missing.');
+if (!main.includes('vehicle.bodyPitch') || !main.includes('vehicle.bodyRoll') || !main.includes('engineHealth')) errors.push('Vehicle load transfer and damaged handling response are missing.');
+
 if (!main.includes('trafficVehiclePrototype.clone(true)') || !main.includes('GT3 RS')) errors.push('GT3 RS-style player vehicle or normal traffic sedan prototype is missing.');
 if (!main.includes('function switchPlayerCharacter') || !main.includes('KeyH') || !main.includes('createTrevorFrumple')) errors.push('Saved Joe/Trevor character switching is missing.');
 if (!main.includes('new THREE.InstancedMesh(grassBladeGeometry') || !main.includes('parkPatches')) errors.push('Instanced park grass and pocket parks are missing.');
@@ -54,7 +60,7 @@ for (const match of main.matchAll(/document\.querySelector\(['"]#([^'"]+)['"]\)/
 for (const required of [
   'pause-screen','pause-map-player-marker','pause-current-location','pause-session-time',
   'pause-copy-room','pause-return-title','pause-resume-map','pause-open-settings',
-  'resume-button','settings-screen','start-screen','arcade-panel','arcade-best','arcade-pointer','arcade-start','arcade-stop','arcade-close','arcade-message','vehicle-controls-hint','city-mission-hud','city-mission-objective','pause-map-mission-marker','vehicle-speedometer','vehicle-speed-value','vehicle-gear-value'
+  'resume-button','settings-screen','start-screen','arcade-panel','arcade-best','arcade-pointer','arcade-start','arcade-stop','arcade-close','arcade-message','vehicle-controls-hint','city-mission-hud','city-mission-objective','pause-map-mission-marker','vehicle-speedometer','vehicle-speed-value','vehicle-gear-value','vehicle-condition-value','vehicle-condition-fill'
 ]) if (!idSet.has(required)) errors.push(`Missing required pause/game element #${required}.`);
 
 for (const required of [

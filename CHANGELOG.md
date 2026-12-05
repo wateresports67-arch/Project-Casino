@@ -1,3 +1,12 @@
+## 0.10.8 — Detailed cars and crash response
+
+- Added car-to-obstacle and car-to-traffic impact response, vehicle-only body damage, handling wear, visible scrape panels, and subtle camera feedback.
+- Added a saved condition meter and AUTO SERVICE repair bay; stop in the marked area and press **R** to repair.
+- Improved acceleration/braking load transfer, chassis roll, suspension travel, and damage-sensitive tire grip and engine power.
+- Added cabin seats, headrests, dashboard, steering wheel, center console, and wiper details to the player sports car.
+- Added traffic-car mirrors, handles, grille, plates, exhausts, wheel spokes, brake discs, and taxi/delivery/sport/utility variants.
+- Fixed the stale pause-menu verification check and aligned version labels.
+
 ## 0.10.7 — Building facade detail and signal polish
 
 - Added instanced window sills, apartment AC units, occasional balcony decks and rails, and fire escape ladders to selected city buildings.

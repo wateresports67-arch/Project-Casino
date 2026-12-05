@@ -1133,3 +1133,15 @@ h2 { font-size: 54px; }
   opacity: 1;
   transform: translate(-50%, 0);
 }
+
+/* PROJECT GTA X 0.10.8 — vehicle dynamics and body-condition HUD. */
+.vehicle-speedometer { min-width:184px; flex-wrap:wrap; column-gap:12px; row-gap:8px; }
+.vehicle-condition { display:flex; flex:1 0 100%; flex-direction:column; gap:5px; padding-top:7px; border-top:1px solid rgba(255,255,255,.12); }
+.vehicle-condition > div:first-child { display:flex; justify-content:space-between; align-items:center; }
+.vehicle-condition small { color:rgba(238,238,231,.52); font-size:7px; font-weight:800; letter-spacing:.16em; }
+.vehicle-condition strong { color:#e8e6dc; font:700 10px 'DM Sans',sans-serif; font-variant-numeric:tabular-nums; }
+.vehicle-condition-track { height:4px; overflow:hidden; background:rgba(255,255,255,.13); border-radius:4px; }
+.vehicle-condition-track i { display:block; width:100%; height:100%; background:#9fbd94; border-radius:4px; transition:width 180ms ease,background 180ms ease; }
+.vehicle-condition-track i[data-condition="medium"] { background:#d6ad68; }
+.vehicle-condition-track i[data-condition="low"] { background:#bb6155; }
+@media(max-width:760px) { .vehicle-speedometer { min-width:150px; } }

@@ -1489,8 +1489,8 @@ function updateEnvironment(dt) {
   hemi.intensity = 0.34 + daylight * 0.92;
   cityWindowLit.emissiveIntensity = 0.16 + (1 - daylight) * 0.48;
   lampGlow.emissiveIntensity = 0.62 + (1 - daylight) * 1.05;
-  vehicleLamp.emissiveIntensity = 0.35 + (1 - daylight) * 2.15;
-  vehicleTailLamp.emissiveIntensity = 0.35 + (1 - daylight) * 1.25;
+  vehicleLamp.emissiveIntensity = (0.35 + (1 - daylight) * 2.15) * Math.max(0.28, 1 - vehicle.damage * 0.006);
+  vehicleTailLamp.emissiveIntensity = 0.45 + (1 - daylight) * 1.10 + (vehicle.braking ? 0.85 : 0);
 }
 const swayingTreeCrowns = [];
 for (const side of [-1, 1]) {
@@ -1818,6 +1818,41 @@ for (const side of [-1, 1]) {
 
 // Ordinary traffic keeps the original sedan silhouette.
 const trafficVehiclePrototype = drivableVehicleGroup.clone(true);
+const trafficChrome = new THREE.MeshStandardMaterial({ color: 0x8d9aa1, metalness: 0.78, roughness: 0.28 });
+const trafficRubberTrim = new THREE.MeshStandardMaterial({ color: 0x0d1216, roughness: 0.9 });
+const trafficPlateMat = new THREE.MeshStandardMaterial({ color: 0xd9ded9, roughness: 0.7 });
+const trafficDetail = (geometry, material, position, rotation = [0,0,0]) => {
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.position.set(...position); mesh.rotation.set(...rotation);
+  mesh.castShadow = false; mesh.receiveShadow = false; trafficVehiclePrototype.add(mesh);
+};
+for (const side of [-1, 1]) {
+  trafficDetail(new THREE.BoxGeometry(0.055, 0.48, 1.56), trafficRubberTrim, [side * 0.865, 1.49, 0.08]);
+  trafficDetail(new THREE.BoxGeometry(0.16, 0.12, 0.24), trafficChrome, [side * 1.08, 1.42, -0.72]);
+  trafficDetail(new THREE.BoxGeometry(0.075, 0.045, 0.24), trafficChrome, [side * 1.045, 1.02, -0.15]);
+  trafficDetail(new THREE.BoxGeometry(0.075, 0.045, 0.24), trafficChrome, [side * 1.045, 1.02, 0.52]);
+  trafficDetail(new THREE.BoxGeometry(0.12, 0.12, 0.20), trafficRubberTrim, [side * 1.04, 0.55, 0.85]);
+}
+trafficDetail(new THREE.BoxGeometry(1.12, 0.25, 0.045), trafficRubberTrim, [0, 0.69, -2.405]);
+trafficDetail(new THREE.BoxGeometry(0.92, 0.16, 0.04), trafficChrome, [0, 0.67, -2.438]);
+trafficDetail(new THREE.BoxGeometry(0.86, 0.16, 0.045), trafficPlateMat, [0, 0.66, 2.405]);
+trafficDetail(new THREE.BoxGeometry(1.25, 0.07, 0.045), trafficRubberTrim, [0, 0.91, 2.415]);
+trafficDetail(new THREE.BoxGeometry(0.74, 0.05, 0.08), trafficChrome, [0, 0.43, -2.42]);
+for (const side of [-1, 1]) {
+  const exhaust = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.075, 0.16, 10), trafficChrome);
+  exhaust.rotation.x = Math.PI / 2; exhaust.position.set(side * 0.56, 0.48, 2.42);
+  trafficVehiclePrototype.add(exhaust);
+}
+for (const wheel of trafficVehiclePrototype.children.filter(child => child.isGroup && child.userData.steerable !== undefined)) {
+  const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.185, 0.185, 0.045, 16), trafficChrome);
+  disc.rotation.z = Math.PI / 2; wheel.add(disc);
+  for (let spoke = 0; spoke < 6; spoke += 1) {
+    const angle = Math.PI * 2 * spoke / 6;
+    const spokeMesh = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.19, 0.035), trafficChrome);
+    spokeMesh.position.set(0, Math.sin(angle) * 0.085, Math.cos(angle) * 0.085);
+    spokeMesh.rotation.x = -angle; wheel.add(spokeMesh);
+  }
+}
 const vehicleCarbon = new THREE.MeshStandardMaterial({ color: 0x111619, metalness: 0.36, roughness: 0.48 });
 const vehicleAccent = new THREE.MeshStandardMaterial({ color: 0xd85b38, metalness: 0.3, roughness: 0.42 });
 const vehicleVent = new THREE.MeshStandardMaterial({ color: 0x080c10, roughness: 0.82 });
@@ -1833,8 +1868,8 @@ const addRacePart = (geometry, material, position, rotation = [0, 0, 0]) => {
 };
 
 // Lower nose, wide front splitter, bumper intake, and front canards.
-addRacePart(new THREE.BoxGeometry(1.78, 0.075, 1.22), vehiclePaint, [0, 1.035, -1.35], [-0.025, 0, 0]);
-addRacePart(new THREE.BoxGeometry(2.12, 0.105, 0.48), vehiclePaint, [0, 0.47, -2.22]);
+const vehicleHood = addRacePart(new THREE.BoxGeometry(1.78, 0.075, 1.22), vehiclePaint, [0, 1.035, -1.35], [-0.025, 0, 0]);
+const vehicleFrontBumper = addRacePart(new THREE.BoxGeometry(2.12, 0.105, 0.48), vehiclePaint, [0, 0.47, -2.22]);
 addRacePart(new THREE.BoxGeometry(2.30, 0.075, 0.46), vehicleCarbon, [0, 0.34, -2.38]);
 addRacePart(new THREE.BoxGeometry(1.08, 0.20, 0.075), vehicleVent, [0, 0.67, -2.405]);
 for (const side of [-1, 1]) {
@@ -1882,22 +1917,93 @@ for (const pivot of vehicleWheelPivots) {
   caliper.position.set(0.17, 0.035, 0.10);
   pivot.add(caliper);
 }
+// Cabin fittings and vehicle-only damage panels.
+const cabinMaterial = new THREE.MeshStandardMaterial({ color: 0x11191d, roughness: 0.88 });
+const cabinLeather = new THREE.MeshStandardMaterial({ color: 0x252b2e, roughness: 0.92 });
+const cabinAccent = new THREE.MeshStandardMaterial({ color: 0xb8b9b1, metalness: 0.65, roughness: 0.3 });
+addRacePart(new THREE.BoxGeometry(1.72, 0.22, 0.38), cabinMaterial, [0, 1.13, -0.76]);
+addRacePart(new THREE.BoxGeometry(1.60, 0.13, 0.22), cabinMaterial, [0, 1.13, 0.72]);
+for (const side of [-1, 1]) {
+  addRacePart(new THREE.BoxGeometry(0.40, 0.60, 0.48), cabinLeather, [side * 0.43, 1.16, 0.20], [-0.09, 0, 0]);
+  addRacePart(new THREE.BoxGeometry(0.31, 0.20, 0.22), cabinLeather, [side * 0.43, 1.53, 0.34]);
+  addRacePart(new THREE.BoxGeometry(0.10, 0.12, 0.20), cabinAccent, [side * 0.77, 1.29, -0.62]);
+}
+addRacePart(new THREE.BoxGeometry(0.18, 0.22, 0.56), cabinMaterial, [0, 1.07, -0.10]);
+addRacePart(new THREE.BoxGeometry(0.18, 0.09, 0.18), cabinAccent, [0, 1.20, 0.02]);
+const steeringWheel = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.025, 8, 24), cabinAccent);
+steeringWheel.position.set(-0.43, 1.40, -0.51); steeringWheel.rotation.x = Math.PI / 2; drivableVehicleGroup.add(steeringWheel);
+addRacePart(new THREE.BoxGeometry(0.46, 0.14, 0.08), cabinMaterial, [-0.43, 1.29, -0.70]);
+for (const side of [-1, 1]) addRacePart(new THREE.BoxGeometry(0.62, 0.025, 0.035), cabinAccent, [side * 0.31, 1.28, -1.96], [0, 0, side * 0.06]);
+const vehicleDamageMaterial = new THREE.MeshStandardMaterial({ color: 0x3b4245, roughness: 0.92, metalness: 0.08 });
+const vehicleDamageMarks = [
+  { mesh: addRacePart(new THREE.BoxGeometry(0.92, 0.22, 0.025), vehicleDamageMaterial, [0, 0.59, -2.47]), threshold: 9 },
+  { mesh: addRacePart(new THREE.BoxGeometry(0.92, 0.18, 0.025), vehicleDamageMaterial, [0, 0.57, 2.47]), threshold: 30 },
+  { mesh: addRacePart(new THREE.BoxGeometry(0.025, 0.22, 1.05), vehicleDamageMaterial, [1.16, 0.76, 0.1]), threshold: 48 },
+  { mesh: addRacePart(new THREE.BoxGeometry(0.025, 0.22, 1.05), vehicleDamageMaterial, [-1.16, 0.76, 0.1]), threshold: 66 }
+];
+for (const mark of vehicleDamageMarks) mark.mesh.visible = false;
+const vehicleSmokeGroup = new THREE.Group();
+vehicleSmokeGroup.position.set(0, 1.30, -1.00); vehicleSmokeGroup.visible = false;
+const smokeMaterial = new THREE.MeshStandardMaterial({ color: 0x737a7c, transparent: true, opacity: 0.22, roughness: 1, depthWrite: false });
+for (let puff = 0; puff < 5; puff += 1) {
+  const cloud = new THREE.Mesh(new THREE.SphereGeometry(0.11 + puff * 0.025, 8, 7), smokeMaterial);
+  cloud.position.set(Math.sin(puff * 4.1) * 0.16, puff * 0.14, Math.cos(puff * 3.3) * 0.10);
+  cloud.scale.set(1.0, 1.0 + puff * 0.14, 0.84); vehicleSmokeGroup.add(cloud);
+}
+drivableVehicleGroup.add(vehicleSmokeGroup);
 // A wider, lower stance makes the player car read as a track-focused coupe.
 drivableVehicleGroup.scale.set(1.07, 0.90, 1.05);
 drivableVehicleGroup.position.set(8, 0, 70);
 scene.add(drivableVehicleGroup);
 const vehicle = {
-  group: drivableVehicleGroup,
-  wheels: vehicleWheelPivots,
-  occupied: false,
-  speed: 0,
-  lateralSpeed: 0,
-  heading: 0,
-  steering: 0,
-  suspensionPhase: 0,
-  maxForwardSpeed: 44,
-  maxReverseSpeed: 10
+  group: drivableVehicleGroup, wheels: vehicleWheelPivots, occupied: false,
+  speed: 0, lateralSpeed: 0, heading: 0, steering: 0, suspensionPhase: 0,
+  bodyPitch: 0, bodyRoll: 0,
+  damage: THREE.MathUtils.clamp(Number(localStorage.getItem('projectGtaXVehicleDamage')) || 0, 0, 100),
+  hitCooldown: 0, impactShake: 0, braking: false,
+  maxForwardSpeed: 44, maxReverseSpeed: 10
 };
+function updateVehicleDamageVisuals() {
+  for (const mark of vehicleDamageMarks) mark.mesh.visible = vehicle.damage >= mark.threshold;
+  vehicleHood.rotation.x = -0.025 + Math.max(0, vehicle.damage - 24) * 0.0015;
+  vehicleFrontBumper.position.y = 0.47 - Math.max(0, vehicle.damage - 18) * 0.0018;
+  vehicleFrontBumper.rotation.x = Math.max(0, vehicle.damage - 38) * 0.0017;
+  vehicleSmokeGroup.visible = vehicle.damage >= 54;
+}
+function applyVehicleImpact(impactSpeed, contact = 'front') {
+  const impact = Math.max(0, Number(impactSpeed) || 0);
+  if (impact < 4.5 || vehicle.hitCooldown > 0) return false;
+  vehicle.damage = THREE.MathUtils.clamp(vehicle.damage + Math.max(0, impact - 3.2) * 1.32, 0, 100);
+  vehicle.hitCooldown = 0.42;
+  vehicle.impactShake = Math.min(0.16, 0.035 + impact * 0.0045);
+  if (contact === 'side') {
+    vehicle.lateralSpeed *= -0.24;
+    vehicle.heading += Math.sign(vehicle.steering || 1) * Math.min(0.055, impact * 0.002);
+  } else {
+    vehicle.speed *= -0.12; vehicle.lateralSpeed *= 0.55;
+  }
+  try { localStorage.setItem('projectGtaXVehicleDamage', String(vehicle.damage)); } catch { /* local saves may be unavailable */ }
+  updateVehicleDamageVisuals(); syncVehicleConditionUI(); return true;
+}
+const vehicleRepairBay = new THREE.Vector3(77, 0, 64);
+const repairPad = new THREE.Mesh(new THREE.PlaneGeometry(8.5, 6.5), new THREE.MeshStandardMaterial({ color: 0x252d31, roughness: 0.95 }));
+repairPad.rotation.x = -Math.PI / 2; repairPad.position.set(77, 0.018, 64); scene.add(repairPad);
+for (const side of [-1, 1]) {
+  const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.028, 6.2), new THREE.MeshStandardMaterial({ color: 0xe4b64f, roughness: 0.72 }));
+  stripe.position.set(77 + side * 3.5, 0.04, 64); scene.add(stripe);
+}
+const repairShopSign = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 0.9),
+  new THREE.MeshBasicMaterial({ map: textTexture('AUTO SERVICE  ·  REPAIR', {width:768,height:180,fontSize:58,color:'#f3e4c3',glow:'#d9a74f',background:'rgba(12,17,20,.96)'}), toneMapped:false }));
+repairShopSign.position.set(77, 4.6, 60.5); scene.add(repairShopSign);
+function isNearVehicleRepairBay() {
+  return Math.hypot(vehicle.group.position.x - vehicleRepairBay.x, vehicle.group.position.z - vehicleRepairBay.z) <= 6.2;
+}
+function repairPlayerVehicle() {
+  if (!vehicle.occupied || !isNearVehicleRepairBay() || Math.abs(vehicle.speed) > 0.65 || Math.abs(vehicle.lateralSpeed) > 0.45) return false;
+  vehicle.damage = 0; vehicle.speed = 0; vehicle.lateralSpeed = 0; vehicle.hitCooldown = 0;
+  try { localStorage.setItem('projectGtaXVehicleDamage', '0'); } catch { /* local saves may be unavailable */ }
+  updateVehicleDamageVisuals(); syncVehicleConditionUI(); return true;
+}
 const vehicleForward = new THREE.Vector3();
 const vehicleRight = new THREE.Vector3();
 const vehicleNextPosition = new THREE.Vector3();
@@ -1905,7 +2011,7 @@ const vehicleExitOffset = new THREE.Vector3();
 
 // Light boulevard traffic. Vehicles reuse the sedan's geometry/materials to keep
 // the moving city cars inexpensive; only their body paint is unique.
-function createTrafficCar(x, z, heading, speed, color, direction) {
+function createTrafficCar(x, z, heading, speed, color, direction, style = 'sedan') {
   const group = trafficVehiclePrototype.clone(true);
   group.position.set(x, 0, z);
   group.rotation.y = heading;
@@ -1919,17 +2025,38 @@ function createTrafficCar(x, z, heading, speed, color, direction) {
       object.material.color.setHex(color);
     }
   });
+  const roofAccessory = (geometry, material, position) => {
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.position.set(...position); mesh.castShadow = false; mesh.receiveShadow = false; group.add(mesh);
+  };
+  if (style === 'taxi') {
+    const taxiYellow = new THREE.MeshStandardMaterial({ color: 0xe5bd4d, emissive: 0x6c4a11, emissiveIntensity: 0.35, roughness: 0.62 });
+    roofAccessory(new THREE.BoxGeometry(0.72, 0.18, 0.34), taxiYellow, [0, 2.05, -0.10]);
+    roofAccessory(new THREE.BoxGeometry(0.48, 0.04, 0.23), trafficRubberTrim, [0, 2.16, -0.10]);
+  } else if (style === 'delivery') {
+    const cargoWhite = new THREE.MeshStandardMaterial({ color: 0xd8d8ce, roughness: 0.86 });
+    roofAccessory(new THREE.BoxGeometry(1.62, 0.48, 1.25), cargoWhite, [0, 1.98, 0.66]);
+    roofAccessory(new THREE.BoxGeometry(1.70, 0.10, 1.34), trafficChrome, [0, 2.24, 0.66]);
+  } else if (style === 'sport') {
+    roofAccessory(new THREE.BoxGeometry(1.78, 0.08, 0.22), trafficRubberTrim, [0, 1.92, 2.12]);
+    roofAccessory(new THREE.BoxGeometry(0.08, 0.20, 0.08), trafficChrome, [-0.62, 1.81, 1.98]);
+    roofAccessory(new THREE.BoxGeometry(0.08, 0.20, 0.08), trafficChrome, [0.62, 1.81, 1.98]);
+  } else if (style === 'utility') {
+    roofAccessory(new THREE.BoxGeometry(1.70, 0.06, 0.08), trafficChrome, [0, 2.02, 0.10]);
+    roofAccessory(new THREE.BoxGeometry(0.08, 0.20, 1.35), trafficChrome, [-0.72, 1.95, 0.10]);
+    roofAccessory(new THREE.BoxGeometry(0.08, 0.20, 1.35), trafficChrome, [0.72, 1.95, 0.10]);
+  }
   scene.add(group);
   const wheels = group.children.filter(child => child.isGroup);
-  return { group, wheels, speed, direction, zLane: z, minX: -242, maxX: 242 };
+  return { group, wheels, speed, currentSpeed: speed, direction, style, zLane: z, minX: -242, maxX: 242 };
 }
 const cityTraffic = [
-  createTrafficCar(-188, 51, -Math.PI / 2, 7.8, 0x526b83, 1),
-  createTrafficCar(-88, 51, -Math.PI / 2, 8.8, 0x9b4036, 1),
-  createTrafficCar(-28, 51, -Math.PI / 2, 7.4, 0x343e4a, 1),
-  createTrafficCar(88, 55, Math.PI / 2, 8.0, 0xd0d0c8, -1),
-  createTrafficCar(188, 55, Math.PI / 2, 8.4, 0x6a7967, -1),
-  createTrafficCar(20, 55, Math.PI / 2, 7.2, 0x8a6b54, -1)
+  createTrafficCar(-188, 51, -Math.PI / 2, 7.8, 0x526b83, 1, 'taxi'),
+  createTrafficCar(-88, 51, -Math.PI / 2, 8.8, 0x9b4036, 1, 'sedan'),
+  createTrafficCar(-28, 51, -Math.PI / 2, 7.4, 0x343e4a, 1, 'delivery'),
+  createTrafficCar(88, 55, Math.PI / 2, 8.0, 0xd0d0c8, -1, 'sport'),
+  createTrafficCar(188, 55, Math.PI / 2, 8.4, 0x6a7967, -1, 'utility'),
+  createTrafficCar(20, 55, Math.PI / 2, 7.2, 0x8a6b54, -1, 'sedan')
 ];
 const trafficSignalCycle = { duration: 18, phase: 0, greenDirection: 1 };
 const signalLenses = [];
@@ -2246,11 +2373,14 @@ function updateVehicleDriving(dt, pad, leftX, leftY) {
     Number(isActionDown('right')) - Number(isActionDown('left')) + leftX, -1, 1
   );
   const braking = isActionDown('jump') || controllerBrake > 0.35;
+  vehicle.braking = braking;
+  const engineHealth = Math.max(0.48, 1 - Math.max(0, vehicle.damage - 22) * 0.006);
+  const tireHealth = Math.max(0.58, 1 - vehicle.damage * 0.0038);
   if (braking) {
     vehicle.speed = THREE.MathUtils.damp(vehicle.speed, 0, 15, dt);
   } else if (throttle > 0.05) {
     if (vehicle.speed < -0.35) vehicle.speed = THREE.MathUtils.damp(vehicle.speed, 0, 10, dt);
-    else vehicle.speed = Math.min(vehicle.maxForwardSpeed, vehicle.speed + 17.5 * throttle * dt);
+    else vehicle.speed = Math.min(vehicle.maxForwardSpeed * engineHealth, vehicle.speed + 17.5 * engineHealth * throttle * dt);
   } else if (throttle < -0.05) {
     if (vehicle.speed > 0.35) vehicle.speed = THREE.MathUtils.damp(vehicle.speed, 0, 10, dt);
     else vehicle.speed = Math.max(-vehicle.maxReverseSpeed, vehicle.speed - 9.2 * Math.abs(throttle) * dt);
@@ -2269,7 +2399,7 @@ function updateVehicleDriving(dt, pad, leftX, leftY) {
   // A lightweight tire model: steering creates lateral slip, while tire grip
   // progressively settles the chassis back toward the direction of travel.
   const desiredLateralSpeed = -vehicle.steering * Math.abs(vehicle.speed) * 0.19;
-  const tireGrip = braking ? 7.5 : 3.9 + speedRatio * 1.4;
+  const tireGrip = (braking ? 7.5 : 3.9 + speedRatio * 1.4) * tireHealth;
   vehicle.lateralSpeed = THREE.MathUtils.damp(vehicle.lateralSpeed, desiredLateralSpeed, tireGrip, dt);
   vehicleForward.set(0, 0, -1).applyAxisAngle(worldUp, vehicle.heading);
   vehicleRight.set(1, 0, 0).applyAxisAngle(worldUp, vehicle.heading);
@@ -2281,26 +2411,48 @@ function updateVehicleDriving(dt, pad, leftX, leftY) {
     if (actor.stationary) return false;
     return Math.hypot(actor.group.position.x - vehicleNextPosition.x, actor.group.position.z - vehicleNextPosition.z) < 1.55;
   });
-  if (!pedestrianAhead && !collidesAt(vehicleNextPosition.x, vehicleNextPosition.z, 1.18)) {
-    vehicle.group.position.copy(vehicleNextPosition);
-  } else {
-    vehicle.speed = THREE.MathUtils.damp(vehicle.speed, 0, 16, dt);
-    vehicle.lateralSpeed = THREE.MathUtils.damp(vehicle.lateralSpeed, 0, 9, dt);
+  const currentX = vehicle.group.position.x, currentZ = vehicle.group.position.z;
+  const blockedX = collidesAt(vehicleNextPosition.x, currentZ, 1.28);
+  const blockedZ = collidesAt(currentX, vehicleNextPosition.z, 1.28);
+  const blockedCombined = collidesAt(vehicleNextPosition.x, vehicleNextPosition.z, 1.28);
+  const trafficContact = cityTraffic.find(car =>
+    Math.hypot(vehicleNextPosition.x - car.group.position.x, vehicleNextPosition.z - car.group.position.z) < 2.9
+  );
+  const blockedByTraffic = Boolean(trafficContact);
+  const hardContact = blockedX || blockedZ || blockedCombined || blockedByTraffic;
+  const impactSpeed = Math.hypot(vehicle.speed, vehicle.lateralSpeed) +
+    (trafficContact ? Math.abs(trafficContact.currentSpeed || trafficContact.speed) * 0.38 : 0);
+  if (!pedestrianAhead && !hardContact) vehicle.group.position.copy(vehicleNextPosition);
+  else {
+    if (hardContact) applyVehicleImpact(impactSpeed, blockedX || blockedByTraffic ? 'side' : (vehicle.speed >= 0 ? 'front' : 'rear'));
+    if (!pedestrianAhead && !blockedX && !blockedByTraffic) vehicle.group.position.x = vehicleNextPosition.x;
+    if (!pedestrianAhead && !blockedZ && !blockedByTraffic) vehicle.group.position.z = vehicleNextPosition.z;
+    if (pedestrianAhead && !hardContact) vehicle.speed = THREE.MathUtils.damp(vehicle.speed, 0, 18, dt);
+    if (blockedX || blockedByTraffic || blockedCombined) vehicle.lateralSpeed = THREE.MathUtils.damp(vehicle.lateralSpeed, 0, 13, dt);
+    if (blockedZ || blockedByTraffic || blockedCombined) vehicle.speed = THREE.MathUtils.damp(vehicle.speed, 0, 17, dt);
   }
-
-  // Small suspension travel and chassis roll communicate load transfer without
-  // adding a heavyweight physics dependency or unstable rigid-body simulation.
+  vehicle.hitCooldown = Math.max(0, vehicle.hitCooldown - dt);
+  vehicle.impactShake = THREE.MathUtils.damp(vehicle.impactShake, 0, 14, dt);
+  const longitudinalAcceleration = THREE.MathUtils.clamp((vehicle.speed - (vehicle.previousSpeed ?? 0)) / Math.max(dt, 0.001), -12, 12);
+  vehicle.previousSpeed = vehicle.speed;
+  const targetPitch = THREE.MathUtils.clamp(-longitudinalAcceleration * 0.0018 + (braking ? 0.026 : 0), -0.045, 0.055);
+  const slipRoll = THREE.MathUtils.clamp(vehicle.lateralSpeed * 0.009, -0.045, 0.045);
+  const targetRoll = -vehicle.steering * speedRatio * 0.052 - slipRoll;
+  vehicle.bodyPitch = THREE.MathUtils.damp(vehicle.bodyPitch, targetPitch, 7.5, dt);
+  vehicle.bodyRoll = THREE.MathUtils.damp(vehicle.bodyRoll, targetRoll, 8.5, dt);
   vehicle.suspensionPhase += dt * (5 + speedRatio * 8);
   const suspension = Math.sin(vehicle.suspensionPhase) * 0.012 * speedRatio;
-  vehicle.group.position.y = suspension;
-  const slipRoll = THREE.MathUtils.clamp(vehicle.lateralSpeed * 0.008, -0.035, 0.035);
+  vehicle.group.position.y = THREE.MathUtils.damp(vehicle.group.position.y, suspension, 12, dt);
   vehicle.group.rotation.y = vehicle.heading;
-  vehicle.group.rotation.z = -vehicle.steering * speedRatio * 0.035 - slipRoll;
+  vehicle.group.rotation.x = vehicle.bodyPitch;
+  vehicle.group.rotation.z = vehicle.bodyRoll;
+  vehicleSmokeGroup.position.y = 1.30 + Math.sin(clock.elapsedTime * 4.1) * 0.06;
+  vehicleSmokeGroup.rotation.y += dt * 0.35;
   for (let i = 0; i < vehicle.wheels.length; i += 1) {
     const wheel = vehicle.wheels[i];
     wheel.rotation.x += vehicle.speed * dt / 0.39;
     wheel.rotation.y = wheel.userData.steerable ? -vehicle.steering * 0.34 : 0;
-    wheel.position.y = 0.41 + Math.sin(vehicle.suspensionPhase + i * Math.PI) * 0.012 * speedRatio;
+    wheel.position.y = 0.41 + Math.sin(vehicle.suspensionPhase + i * Math.PI) * 0.022 * speedRatio;
   }
 
   player.position.copy(vehicle.group.position);
@@ -2740,6 +2892,11 @@ function updateCameraRig(dt) {
       camera.position.lerp(desiredCameraPosition, 1 - Math.exp(-10 * dt));
     }
   }
+  if (vehicle.impactShake > 0.001 && !gameSettings.reduceShake) {
+    const shake = vehicle.impactShake;
+    camera.position.x += Math.sin(clock.elapsedTime * 72) * shake;
+    camera.position.y += Math.cos(clock.elapsedTime * 63) * shake * 0.45;
+  }
 }
 
 function updateAmbientActors(dt) {
@@ -2806,6 +2963,16 @@ const vehicleControlsHint = document.querySelector('#vehicle-controls-hint');
 const vehicleSpeedometer = document.querySelector('#vehicle-speedometer');
 const vehicleSpeedValue = document.querySelector('#vehicle-speed-value');
 const vehicleGearValue = document.querySelector('#vehicle-gear-value');
+const vehicleConditionValue = document.querySelector('#vehicle-condition-value');
+const vehicleConditionFill = document.querySelector('#vehicle-condition-fill');
+function syncVehicleConditionUI() {
+  const condition = Math.round(100 - vehicle.damage);
+  if (vehicleConditionValue) vehicleConditionValue.textContent = condition + '%';
+  if (vehicleConditionFill) {
+    vehicleConditionFill.style.width = condition + '%';
+    vehicleConditionFill.dataset.condition = condition < 30 ? 'low' : condition < 65 ? 'medium' : 'good';
+  }
+}
 const cityMissionHud = document.querySelector('#city-mission-hud');
 const cityMissionObjective = document.querySelector('#city-mission-objective');
 const npcDialogue = document.querySelector('#npc-dialogue');
@@ -2930,10 +3097,14 @@ function updateNpcInteraction() {
     return;
   }
   if (vehicle.occupied) {
-    npcInteractionHint.textContent = 'E  EXIT VEHICLE';
+    const repairNearby = vehicle.damage > 0 && isNearVehicleRepairBay();
+    const canRepair = repairNearby && Math.abs(vehicle.speed) <= 0.65;
+    npcInteractionHint.textContent = canRepair ? 'R  REPAIR GT3 RS  ·  E EXIT' :
+      repairNearby ? 'STOP TO REPAIR  ·  E EXIT' : 'E  EXIT VEHICLE';
     npcInteractionHint.classList.add('visible');
     vehicleControlsHint?.classList.add('visible');
     vehicleSpeedometer?.classList.add('visible');
+    syncVehicleConditionUI();
     return;
   }
   vehicleControlsHint?.classList.remove('visible');
@@ -3269,6 +3440,14 @@ window.addEventListener('keydown', (event) => {
     event.preventDefault();
     keys.clear();
     controls.unlock();
+    return;
+  }
+  if (event.code === 'KeyR' && !event.repeat && controls.isLocked && vehicle.occupied) {
+    if (repairPlayerVehicle()) {
+      npcInteractionHint.textContent = 'VEHICLE REPAIRED  ·  E EXIT';
+      npcInteractionHint.classList.add('visible');
+    }
+    event.preventDefault();
     return;
   }
   if (event.code === 'KeyH' && !event.repeat && controls.isLocked && !vehicle.occupied) {
