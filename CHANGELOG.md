@@ -1,6 +1,12 @@
 # Changelog
 
-## 0.9.2 — Living city and performance pass
+## 0.9.4 — City traffic and performance refinement
+- Increased moving boulevard traffic from three to six original vehicles, reusing the existing sedan geometry and materials.
+- Made renderer pixel-ratio handling consistent between startup, graphics-setting changes, and window resizing, with a device-pixel-ratio cap to avoid unexpected resolution spikes.
+- Kept the performance-first default profile and existing instanced city façade rendering.
+
+
+## 0.9.3 — Living city and performance pass
 - Added a drivable original city sedan with enter/exit, steering, acceleration, reverse, braking, collision checks, and a chase camera.
 - Added three moving boulevard vehicles with basic yielding around the player and pedestrians.
 - Added four animated city pedestrians and an optional parcel-delivery objective with a live checkpoint and city-map marker.
@@ -11,7 +17,7 @@
 - Added four decorative slot-machine cabinets to the casino floor; they are static set dressing with no playable gambling.
 - Set performance-first graphics defaults: 240 FPS cap, medium quality, shadows off, and antialiasing off.
 
-## 0.9.1 — Project GTA X rebrand and arcade cleanup
+## 0.9.2 — Project GTA X rebrand and arcade cleanup
 - Renamed the game, desktop product, window title, and Windows installer to Project GTA X.
 - Added the supplied GTA X Roleplay logo to the title screen, HUD, pause menu, and loading screen.
 - Updated installer workflow metadata, app package metadata, and structural verification for version 0.9.1.
@@ -25,7 +31,7 @@
 - Added an in-car speedometer with live MPH and drive/neutral/reverse status.
 - Batched repeated city façade windows into instanced meshes and cached shared box geometry to reduce draw calls and geometry allocations.
 
-## 0.9.0 — Classic pause menu
+## 0.9.1 — Classic pause menu
 - Added a full-screen pause interface with MAP, BRIEF, STATS, ONLINE, SETTINGS, and GAME tabs.
 - Added a custom resort directory map with a live player-position marker.
 - Added live session time, current area, room status, room code copy, and online player count.
@@ -35,7 +41,7 @@
 - Updated package and installed-version metadata to 0.9.0.
 
 
-## 0.8.0 — Living casino floor and cinematic presentation
+## 0.9.0 — Living casino floor and cinematic presentation
 - Added a cinematic RyZe Studios splash, loading artwork rotation, and Project GTA X title screen using the five supplied Joe Frumple reference images.
 - Added three staffed dealer positions and 12 seated guests around the decorative roulette displays.
 - Retained six walking guests/staff and improved the shared NPC rig with seated poses, idle breathing, head turns, table-watching gestures, and dealer presentation motions.
