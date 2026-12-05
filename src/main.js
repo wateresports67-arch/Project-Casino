@@ -1069,12 +1069,13 @@ function addDecorativeArcadeCabinet(x, z, accentColor, displayText) {
   cameraSolids.push(group);
   return group;
 }
-[
+const arcadeCabinetPositions = [
   [-14.2,-24.0,0x4bbbd4,'777'],
   [-7.2,-24.0,0xc39b62,'GEMS'],
   [7.2,-24.0,0x7d9fc9,'ORBIT'],
   [14.2,-24.0,0x6bbf9a,'777']
-].forEach(([x,z,accent,label]) => addDecorativeArcadeCabinet(x,z,accent,label));
+];
+arcadeCabinetPositions.forEach(([x,z,accent,label]) => addDecorativeArcadeCabinet(x,z,accent,label));
 
 // Three staffed tables. Dealers stand at the short end; guests sit in the existing
 // chairs and make small conversation/observation gestures. Table props stay decorative.
@@ -2291,6 +2292,19 @@ function getNearestNpc(maxDistance = 4.6) {
   return nearest;
 }
 
+function getNearestArcadeCabinet(maxDistance = 3.2) {
+  let nearest = null;
+  let nearestDistance = maxDistance;
+  for (const [x,z] of arcadeCabinetPositions) {
+    const distance = Math.hypot(player.position.x - x, player.position.z - z);
+    if (distance < nearestDistance) {
+      nearest = { x, z, distance };
+      nearestDistance = distance;
+    }
+  }
+  return nearest;
+}
+
 function updateNpcInteraction() {
   if (!controls.isLocked || startScreen.classList.contains('visible') || pauseScreen.classList.contains('visible') || settingsScreen.classList.contains('visible')) {
     npcInteractionHint?.classList.remove('visible');
@@ -2309,6 +2323,11 @@ function updateNpcInteraction() {
   vehicleSpeedometer?.classList.remove('visible');
   if (isNearDrivableVehicle()) {
     npcInteractionHint.textContent = 'E  ENTER VEHICLE';
+    npcInteractionHint.classList.add('visible');
+    return;
+  }
+  if (getNearestArcadeCabinet()) {
+    npcInteractionHint.textContent = 'E  PLAY ARCADE CHALLENGE';
     npcInteractionHint.classList.add('visible');
     return;
   }
@@ -2646,14 +2665,13 @@ window.addEventListener('keydown', (event) => {
       enterDrivableVehicle();
       return;
     }
-    if (interactWithNearestNpc()) {
-      event.preventDefault();
-      return;
-    }
-    const casinoZone = roomMarkers.find(zone => zone.name === 'THE CASINO FLOOR');
-    if (casinoZone && player.position.x >= casinoZone.x1 && player.position.x <= casinoZone.x2 && player.position.z >= casinoZone.z1 && player.position.z <= casinoZone.z2) {
+    if (getNearestArcadeCabinet()) {
       event.preventDefault();
       openArcadePanel();
+      return;
+    }
+    if (interactWithNearestNpc()) {
+      event.preventDefault();
       return;
     }
   }
