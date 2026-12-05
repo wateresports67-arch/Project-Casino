@@ -19,6 +19,8 @@ A downloadable Windows desktop **third-person open-world city roleplay game** bu
 - A populated casino floor with three staffed dealer stations and 12 seated table guests
 - Six additional walking guests/staff in the resort's public areas
 - Four animated city pedestrians following original sidewalk routes and pausing safely when the drivable sedan approaches
+- Expanded 500 × 440 m walkable/drivable city grid with Northside, Midtown, Westside, and Eastside districts
+- Three additional east–west avenues, four north–south streets, and 18 additional original mid-rise buildings
 - Idle breathing, head turns, seated conversation gestures, dealer presentation gestures, and walking cycles
 - Nearby NPC interaction: approach a dealer or guest and press **E** for a voiced line and subtitle
 - NPC voice lines use the computer's built-in English speech voice when available; voice/master volume and subtitle settings apply, with subtitles as fallback

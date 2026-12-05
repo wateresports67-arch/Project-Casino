@@ -4,6 +4,7 @@
 - Added a drivable original city sedan with enter/exit, steering, acceleration, reverse, braking, collision checks, and a chase camera.
 - Added three moving boulevard vehicles with basic yielding around the player and pedestrians.
 - Added four animated city pedestrians and an optional parcel-delivery objective with a live checkpoint and city-map marker.
+- Expanded the playable city to a 500 × 440 m street grid, adding Northside, Midtown, Westside, and Eastside districts, 18 mid-rise buildings, three avenues, and four north–south streets.
 - Replaced the resort floor plan with a city map showing the player, vehicle, and active mission marker.
 - Added a live MPH/gear display while driving.
 - Batched repeated city windows with instanced meshes and cached repeated box geometry to reduce draw calls and allocations.
