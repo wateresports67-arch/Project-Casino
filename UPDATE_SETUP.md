@@ -5,18 +5,18 @@ Project GTA X is configured for a Windows NSIS installer and in-app updates usin
 ## Already configured
 - Product name: **Project GTA X**
 - App ID: `com.projectcasino.explorer`
-- Custom Windows icon: `assets/project-casino.ico`
+- Custom Windows icon: `assets/project-gta-x.ico`
 - NSIS installer allows choosing an install folder.
 - Installer creates a desktop shortcut and Start Menu shortcut.
 - The Settings > Updates tab can check, download, and install published updates.
 - A GitHub Actions workflow builds and publishes a Windows installer when a `v*` tag is pushed.
 
 ## One-time setup required before updates can reach players
-1. Create a GitHub repository named `project-casino` under the account that will own the game.
-2. In `package.json`, replace `YOUR_GITHUB_USERNAME` in `build.publish[0].owner` with that exact GitHub username or organization.
+1. Create a GitHub repository named `Project-Casino` under the account that will own the game.
+2. In `package.json`, the GitHub owner is already set to `wateresports67-arch` in `package.json`.
 3. Push this project to that repository and enable GitHub Actions.
 4. Push a version tag matching the package version, for example `v0.9.1`. GitHub Actions will build the NSIS installer and publish the release assets/`latest.yml` used by the updater.
-5. For the next update, increase `version` in `package.json` (for example `0.9.1` to `0.9.1`), commit/push, then push the matching tag `v0.9.1`.
+5. For the next update, increase `version` in `package.json` (for example `0.9.1` to `0.9.2`), commit/push, then push the matching tag `v0.9.2`.
 
 The updater does not magically host files: the GitHub repository and published release are required. Do not distribute an installer built before the repository owner is configured if you expect its update checker to find releases.
 
