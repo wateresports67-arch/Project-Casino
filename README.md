@@ -90,7 +90,7 @@ For developers building directly on Windows, run `npm install` and then `npm run
 ## Project layout
 
 ```text
-project-casino/
+project-gta-x/
   assets/                 # Project GTA X logo (SVG, PNG, ICO)
   electron/               # Desktop shell
   references/             # User-provided visual references
