@@ -245,16 +245,28 @@
       </div>
 
 
-      <section id="casino-panel" class="casino-panel" aria-label="Casino games" aria-hidden="true">
+      <section id="arcade-panel" class="casino-panel arcade-panel" aria-label="Arcade timing challenge" aria-hidden="true">
         <div class="casino-shell">
-          <header class="casino-header"><div><span class="casino-kicker">THE CASINO FLOOR</span><h2>TABLE GAMES</h2></div><div class="casino-bank">PLAY CREDITS <strong id="casino-credits">1,000</strong></div><button id="casino-close" class="casino-close" type="button" aria-label="Close games">×</button></header>
-          <nav class="casino-tabs" aria-label="Choose a game"><button class="casino-tab active" data-casino-game="roulette" type="button">ROULETTE</button><button class="casino-tab" data-casino-game="blackjack" type="button">BLACKJACK</button><button class="casino-tab" data-casino-game="slots" type="button">SLOTS</button></nav>
+          <header class="casino-header">
+            <div><span class="casino-kicker">CITY ARCADE</span><h2>PRECISION TIMING</h2></div>
+            <div class="casino-bank">PERSONAL BEST<strong id="arcade-best">0</strong></div>
+            <button id="arcade-close" class="casino-close" type="button" aria-label="Close arcade">×</button>
+          </header>
           <div class="casino-content">
-            <section class="casino-game active" data-casino-page="roulette"><p class="casino-desc">Pick a color. A correct pick pays 2×. Green pays 14×. Each spin costs 25 credits.</p><div class="roulette-wheel" id="roulette-result">?</div><div class="casino-actions"><button data-roulette-bet="red" type="button">RED</button><button data-roulette-bet="black" type="button">BLACK</button><button data-roulette-bet="green" type="button">GREEN</button></div><p class="casino-message" id="roulette-message">Place your free-play bet.</p></section>
-            <section class="casino-game" data-casino-page="blackjack"><p class="casino-desc">Try to get closer to 21 than the dealer without going over. Each hand costs 25 credits.</p><div class="blackjack-table"><div><small>DEALER</small><strong id="dealer-cards">—</strong><span id="dealer-total"></span></div><div><small>YOU</small><strong id="player-cards">—</strong><span id="player-total"></span></div></div><div class="casino-actions"><button id="blackjack-deal" type="button">DEAL</button><button id="blackjack-hit" type="button" disabled>HIT</button><button id="blackjack-stand" type="button" disabled>STAND</button></div><p class="casino-message" id="blackjack-message">Ready for a hand?</p></section>
-            <section class="casino-game" data-casino-page="slots"><p class="casino-desc">Spin the reels for 10 credits. Three matching symbols pay 50 credits.</p><div class="slot-reels" id="slot-reels"><span>★</span><span>♦</span><span>♣</span></div><div class="casino-actions"><button id="slots-spin" type="button">SPIN · 10 CREDITS</button></div><p class="casino-message" id="slots-message">Good luck!</p></section>
+            <section class="casino-game active">
+              <p class="casino-desc">Stop the moving marker inside the gold center zone. This is a score-only skill challenge.</p>
+              <div class="arcade-meter" role="img" aria-label="Moving timing marker with a gold target zone">
+                <span class="arcade-target"></span>
+                <span id="arcade-pointer" class="arcade-pointer"></span>
+              </div>
+              <div class="casino-actions arcade-actions">
+                <button id="arcade-start" type="button">START ROUND</button>
+                <button id="arcade-stop" type="button" disabled>STOP · SPACE</button>
+              </div>
+              <p class="casino-message" id="arcade-message" aria-live="polite">Start a round, then stop the marker as close to the center as you can.</p>
+            </section>
           </div>
-          <footer class="casino-footer"><span>FREE PLAY ONLY · NO REAL MONEY</span><button id="casino-reset" type="button">RESET CREDITS</button><span>PRESS ESC TO CLOSE</span></footer>
+          <footer class="casino-footer"><span>SKILL CHALLENGE · PERSONAL SCORE ONLY</span><span>PRESS ESC TO CLOSE</span></footer>
         </div>
       </section>
       <div id="loading-screen" class="loading-screen">
