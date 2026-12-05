@@ -8,16 +8,19 @@ permissions:
 
 jobs:
   windows-installer:
+    name: Build Windows installer
     runs-on: windows-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
+
     steps:
       - name: Check out Project Casino
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 24
+          package-manager-cache: false
 
       - name: Install dependencies
         run: npm install --no-audit --no-fund
@@ -25,11 +28,32 @@ jobs:
       - name: Run source checks
         run: npm test
 
+      # Build the Vite web app first. Electron's packaged main process
+      # loads dist/index.html, and electron-builder includes dist/**/*.
+      - name: Build web app
+        run: npm run build
+
+      - name: Verify packaged entry point exists
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "dist/index.html")) {
+            throw "Vite did not create dist/index.html; stopping before packaging."
+          }
+
       - name: Build Windows installer
         run: npx electron-builder --win nsis --x64 --publish never
 
-      - name: Upload installer
-        uses: actions/upload-artifact@v4
+      - name: Confirm installer was created
+        shell: pwsh
+        run: |
+          $installers = Get-ChildItem -Path "release" -Filter "*.exe" -File -ErrorAction SilentlyContinue
+          if (-not $installers) {
+            throw "No .exe installer was created in the release folder."
+          }
+          $installers | Select-Object Name, Length
+
+      - name: Upload Windows installer
+        uses: actions/upload-artifact@v7
         with:
           name: Project-Casino-Windows-Installer-v0.9.0
           path: release/*.exe
