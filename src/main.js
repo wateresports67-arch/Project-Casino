@@ -2196,7 +2196,22 @@ function ensureVehicleAudio() {
     tireGain.connect(output);
     tireNoise.start();
 
-    vehicleAudio = { context, output, engineLow, engineHigh, engineFilter, engineGain, tireFilter, tireGain };
+    const rainNoise = context.createBufferSource();
+    rainNoise.buffer = tireBuffer;
+    rainNoise.loop = true;
+    const rainFilter = context.createBiquadFilter();
+    rainFilter.type = 'lowpass';
+    rainFilter.frequency.value = 720;
+    rainFilter.Q.value = 0.55;
+    const rainGain = context.createGain();
+    rainGain.gain.value = 0;
+    rainNoise.connect(rainFilter);
+    rainFilter.connect(rainGain);
+    rainGain.connect(output);
+    rainNoise.start();
+
+    vehicleAudio = { context, output, engineLow, engineHigh, engineFilter, engineGain,
+      tireFilter, tireGain, rainFilter, rainGain };
     context.resume().catch(() => {});
     return true;
   } catch (error) {
@@ -2207,7 +2222,7 @@ function ensureVehicleAudio() {
 
 function updateVehicleAudio() {
   if (!vehicleAudio) return;
-  const { context, output, engineLow, engineHigh, engineFilter, engineGain, tireFilter, tireGain } = vehicleAudio;
+  const { context, output, engineLow, engineHigh, engineFilter, engineGain, tireFilter, tireGain, rainFilter, rainGain } = vehicleAudio;
   if (context.state === 'closed') return;
   const now = context.currentTime;
   const mix = THREE.MathUtils.clamp(Number(gameSettings.master) / 100, 0, 1) *
@@ -2228,6 +2243,12 @@ function updateVehicleAudio() {
   const squeal = active ? THREE.MathUtils.clamp(Math.max(lateralSlip / 4.8, driftLoad * Math.abs(vehicle.steering)), 0, 1) : 0;
   tireFilter.frequency.setTargetAtTime(620 + squeal * 1500, now, 0.06);
   tireGain.gain.setTargetAtTime(squeal * 0.055, now, 0.09);
+  const outsideCity = controls.isLocked && player.position.z >= 29.6;
+  const weatherBed = outsideCity
+    ? (weatherState.mode === 'rain' ? 0.042 : weatherState.mode === 'cloudy' ? 0.008 : 0)
+    : 0;
+  rainFilter.frequency.setTargetAtTime(weatherState.mode === 'rain' ? 760 : 420, now, 0.35);
+  rainGain.gain.setTargetAtTime(weatherBed, now, 0.6);
 }
 
 function playVehicleImpactSound(impactSpeed) {

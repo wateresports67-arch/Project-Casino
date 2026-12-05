@@ -1,3 +1,9 @@
+## 0.10.16 — Rain ambience
+
+- Added a soft synthesized rainfall bed using a filtered, pre-generated noise buffer.
+- Rain ambience fades in only while exploring outdoors in rain, fades down in overcast weather, and mutes indoors or in clear weather.
+- Rain audio uses the existing master and SFX mix and does not create new audio nodes every frame.
+
 ## 0.10.15 — Minimap scope correction
 
 - Moved the city minimap renderer to top-level scope so the main render loop can call it safely.
