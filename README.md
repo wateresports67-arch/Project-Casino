@@ -13,7 +13,7 @@ A downloadable Windows desktop **third-person open-world city roleplay game** bu
   - Built from locally generated 3D geometry; not a 2D sprite and does not require external model downloads
 - Coordinated idle, walk, sprint, and jump animations with moving shoulders, elbows, hips, knees, ankles, hands, torso, and head
 - Online player avatars use the same Joe Frumple 3D model and animate walking, sprinting, and jumping from synchronized movement state
-- Main casino floor with decorative roulette-table props (not playable)
+- Indoor resort district, decorative table props, and a score-only arcade timing challenge
 - Grand atrium, skyline lounge, garden dining hall, gallery walk, and entrance hall
 - A populated casino floor with three staffed dealer stations and 12 seated table guests
 - Six additional walking guests/staff in the city's public areas
@@ -23,7 +23,7 @@ A downloadable Windows desktop **third-person open-world city roleplay game** bu
 - RyZe Studios splash and loading sequence, Project GTA X title screen, and the supplied GTA X Roleplay logo
 - **Online room multiplayer:** create a private six-character room code or join a friend's code
 - Up to 12 players per room; remote avatars interpolate smoothly and show player names
-- No accounts, chat, wagering, payouts, gambling currency, or real-money features
+- No accounts, chat, credits, wagers, payouts, or real-money features
 - Full-screen classic open-world-inspired pause menu with MAP, BRIEF, STATS, ONLINE, SETTINGS, and GAME sections
 - City directory map with a live position marker, session timer, local/online player count, and room-code copy
 - Keyboard navigation between pause tabs, Escape-to-resume, Settings access, and Return to Title action
@@ -72,7 +72,7 @@ Use the secure `wss://` connection for internet servers. Do not share your room 
 
 ## Get a normal Windows installer
 
-This source project does not include a compiled installer. The easiest route is to use the included GitHub Actions Windows build. Follow [GET_INSTALLER.md](GET_INSTALLER.md): upload this project to a GitHub repository, run **Build Project GTA X Windows Installer** from the Actions tab, then download the installer artifact. The resulting `Project GTA X Setup 0.9.0.exe` installs like a normal Windows app and creates desktop and Start Menu shortcuts. Players do not need Node.js.
+This source project does not include a compiled installer. The easiest route is to use the included GitHub Actions Windows build. Follow [GET_INSTALLER.md](GET_INSTALLER.md): upload this project to a GitHub repository, run **Build Project GTA X Windows Installer** from the Actions tab, then download the installer artifact. The resulting `Project GTA X Setup 0.9.1.exe` installs like a normal Windows app and creates desktop and Start Menu shortcuts. Players do not need Node.js.
 
 For developers building directly on Windows, run `npm install` and then `npm run dist:win`; the `.exe` is written to `release/`.
 
@@ -110,11 +110,11 @@ This is a shared exploration prototype. Tables, roulette wheels, chips, and casi
 
 
 ## Pause menu
-Press **Esc** during play to open the full-screen pause menu. Use the top tabs to view the resort map, exploration brief, session statistics, online room details, settings, and game actions. Use **Left/Right Arrow** to change sections and **Esc** to resume. The pause menu is a custom Project GTA X design inspired by classic open-world pause layouts; it is not a copy of the original GTA interface.
+Press **Esc** during play to open the full-screen pause menu. Use the top tabs to view the city map, exploration brief, session statistics, online room details, settings, and game actions. Use **Left/Right Arrow** to change sections and **Esc** to resume. The pause menu is a custom Project GTA X design inspired by classic open-world pause layouts; it is not a copy of the original GTA interface.
 
 Settings and updates
 Open **Settings** from the title screen or pause menu for display, graphics, FPS, FOV, audio preferences, remappable keyboard controls, controller help, accessibility, and update controls. Preferences are saved locally. The mute-when-background option is connected to the Electron window audio mute control. Separate audio mix levels and subtitle preferences are saved. NPC dialogue is spoken using the operating system speech voice when available and displayed through configurable subtitles. Keyboard actions and main gamepad buttons can be remapped; controller stick deadzone is adjustable. See [UPDATE_SETUP.md](UPDATE_SETUP.md) for the one-time GitHub Releases setup needed for automatic updates. The Windows installer creates desktop and Start Menu shortcuts. See [TEST_CHECKLIST.md](TEST_CHECKLIST.md) for verified source checks and remaining Windows tests.
 
 
 ## Final build notes
-See [FINAL_BUILD_NOTES.md](FINAL_BUILD_NOTES.md) for the Windows first-run steps, installer build instructions, multiplayer hosting requirements, update publishing steps, and exact verification status for v0.9.0.
+See [FINAL_BUILD_NOTES.md](FINAL_BUILD_NOTES.md) for the Windows first-run steps, installer build instructions, multiplayer hosting requirements, update publishing steps, and exact verification status for v0.9.1.
