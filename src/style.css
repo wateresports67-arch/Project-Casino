@@ -511,3 +511,10 @@ h2 { font-size: 54px; }
 /* GTA X supplied logo uses a wide horizontal lockup. */
 .brand-mark-image { object-fit: contain; }
 .pause-brand img { width: 58px; height: 46px; object-fit: contain; }
+
+/* Score-only arcade timing challenge. */
+.arcade-meter{position:relative;width:min(520px,90%);height:24px;margin:34px auto 26px;border:1px solid rgba(255,255,255,.24);border-radius:3px;background:linear-gradient(90deg,#292d30,#15191d);overflow:hidden;box-shadow:inset 0 2px 8px #0009}
+.arcade-target{position:absolute;left:44%;width:12%;top:0;bottom:0;background:rgba(211,170,99,.28);border-left:1px solid #d9b575;border-right:1px solid #d9b575;box-shadow:0 0 16px rgba(217,181,117,.2)}
+.arcade-pointer{position:absolute;left:50%;top:-3px;bottom:-3px;width:4px;transform:translateX(-50%);background:#fff;box-shadow:0 0 10px #fff,0 0 20px rgba(255,255,255,.7)}
+.arcade-actions button:disabled{opacity:.35;cursor:not-allowed}
+.arcade-panel .casino-bank strong{color:#fff;font-family:'DM Sans',sans-serif;font-size:21px;font-weight:800}
