@@ -41,7 +41,7 @@ jobs:
           }
 
       - name: Build Windows installer
-        run: npx electron-builder --win nsis --x64 --publish never
+        run: npm run dist:win
 
       - name: Confirm installer was created
         shell: pwsh
