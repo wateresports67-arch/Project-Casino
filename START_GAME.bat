@@ -1,7 +1,7 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-echo Installing Project Casino desktop dependencies...
+echo Installing Project GTA X desktop dependencies...
 call npm install
 if errorlevel 1 (
   echo.
@@ -19,6 +19,6 @@ if errorlevel 1 (
   exit /b 1
 )
 echo.
-echo Starting Project Casino and its local multiplayer server...
+echo Starting Project GTA X and its local multiplayer server...
 call npm run dev
 pause
