@@ -1437,9 +1437,12 @@ function createTrafficCar(x, z, heading, speed, color, direction) {
   return { group, wheels, speed, direction, zLane: z, minX: -242, maxX: 242 };
 }
 const cityTraffic = [
+  createTrafficCar(-188, 51, -Math.PI / 2, 7.8, 0x526b83, 1),
   createTrafficCar(-88, 51, -Math.PI / 2, 8.8, 0x9b4036, 1),
+  createTrafficCar(-28, 51, -Math.PI / 2, 7.4, 0x343e4a, 1),
   createTrafficCar(88, 55, Math.PI / 2, 8.0, 0xd0d0c8, -1),
-  createTrafficCar(-28, 51, -Math.PI / 2, 7.4, 0x343e4a, 1)
+  createTrafficCar(188, 55, Math.PI / 2, 8.4, 0x6a7967, -1),
+  createTrafficCar(20, 55, Math.PI / 2, 7.2, 0x8a6b54, -1)
 ];
 function updateCityTraffic(dt) {
   for (const trafficCar of cityTraffic) {
@@ -2738,7 +2741,9 @@ function onResize() {
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
   const qScale = { low: 0.75, medium: 1, high: 1.25, ultra: 1.5 }[gameSettings.quality] || 1;
-  renderer.setPixelRatio(Math.min((window.devicePixelRatio || 1) * (gameSettings.scale / 100) * qScale, 2));
+  const deviceScale = Math.min(window.devicePixelRatio || 1, 1.7);
+  const userScale = Math.max(0.5, Math.min(Number(gameSettings.scale) || 100, 150)) / 100;
+  renderer.setPixelRatio(Math.min(deviceScale * userScale * qScale, 2));
 }
 window.addEventListener('resize', onResize);
 
