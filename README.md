@@ -18,7 +18,7 @@ A downloadable Windows desktop **third-person open-world city roleplay game** bu
 - Grand atrium, skyline lounge, garden dining hall, gallery walk, and entrance hall
 - A populated casino floor with three staffed dealer stations and 12 seated table guests
 - Six additional walking guests/staff in the resort's public areas
-- Four animated city pedestrians following original sidewalk routes and pausing safely when the drivable sedan approaches
+- Six animated city pedestrians following original sidewalk routes and pausing safely when the drivable sedan approaches
 - Six moving boulevard traffic cars with simple yielding and shared vehicle geometry to keep the extra traffic lightweight
 - Expanded 500 × 440 m walkable/drivable city grid with Northside, Midtown, Westside, and Eastside districts
 - Three additional east–west avenues, four north–south streets, and 18 additional original mid-rise buildings
