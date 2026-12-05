@@ -5,12 +5,76 @@ import { createJoeFrumple, animateJoeFrumple } from './joe-frumple.js';
 
 const root = document.querySelector('#game-root');
 const loadingScreen = document.querySelector('#loading-screen');
+const loadingArtwork = document.querySelector('#loading-artwork');
+const loadingTitle = document.querySelector('#loading-title');
+const loadingTip = document.querySelector('#loading-tip');
+const loadingStatus = document.querySelector('#loading-status');
+const loadingCountdown = document.querySelector('#loading-countdown');
+const loadingProgress = document.querySelector('#loading-progress');
+const loadingSlides = [
+  'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR8QPZQobx7PmMnqUo-eOJqDo6yVWD0mbKyYSjA_B9bzw&s=10',
+  'http://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRBtrv66QU8Z2hH7jsjlai7BEzrQeDT_y1pVpdj1I36Iw&s=10',
+  'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS5l9d1CrfkxhTytKaOooe2Wfkzk0RHGsTgBlZibwOvVg&s=10',
+  'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcToU6366jqJyElFMjXXNEN9KoOZtlzBrlOPNHdJnxE84g&s=10',
+  'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ7PnfxjQC-lmZ0oBCjjL3YLkm0mYVWagmphbPQeCJQyQ&s=10'
+];
+const loadingTips = [
+  'Explore the city, meet the locals, and make your own story.',
+  'Keep an eye out for people with a job to offer.',
+  'Your vehicle is waiting near the boulevard.',
+  'Use the map in the pause menu to get your bearings.',
+  'Invite friends to a private online session from the title screen.'
+];
+let storyLoadingInterval = null;
 let startArtworkTimer = null;
+
+function showStoryLoading(duration = 60000) {
+  if (storyLoadingInterval) window.clearInterval(storyLoadingInterval);
+  const startedAt = performance.now();
+  let slideIndex = 0;
+  loadingArtwork.src = loadingSlides[slideIndex];
+  loadingArtwork.style.opacity = '1';
+  loadingTitle.textContent = 'LOADING STORY MODE';
+  loadingStatus.textContent = 'LOADING STORY MODE';
+  loadingTip.textContent = loadingTips[0];
+  loadingCountdown.textContent = '60';
+  loadingProgress.style.width = '0%';
+  loadingScreen.classList.add('story-loading');
+  loadingScreen.classList.remove('hidden');
+  loadingScreen.setAttribute('aria-hidden', 'false');
+  const preloaded = loadingSlides.map(src => { const image = new Image(); image.src = src; return image; });
+  void preloaded;
+  storyLoadingInterval = window.setInterval(() => {
+    const elapsed = performance.now() - startedAt;
+    const progress = Math.min(1, elapsed / duration);
+    const remaining = Math.max(0, Math.ceil((duration - elapsed) / 1000));
+    loadingProgress.style.width = (progress * 100).toFixed(1) + '%';
+    loadingCountdown.textContent = String(remaining).padStart(2, '0');
+    const nextSlide = Math.min(loadingSlides.length - 1, Math.floor(elapsed / (duration / loadingSlides.length)));
+    if (nextSlide !== slideIndex) {
+      slideIndex = nextSlide;
+      loadingArtwork.style.opacity = '0.18';
+      window.setTimeout(() => {
+        loadingArtwork.src = loadingSlides[slideIndex];
+        loadingTip.textContent = loadingTips[slideIndex];
+        loadingArtwork.style.opacity = '1';
+      }, 220);
+    }
+    if (elapsed >= duration) {
+      window.clearInterval(storyLoadingInterval);
+      storyLoadingInterval = null;
+      loadingScreen.classList.remove('story-loading');
+      loadingScreen.classList.add('hidden');
+      loadingScreen.setAttribute('aria-hidden', 'true');
+    }
+  }, 100);
+}
 
 async function revealCinematicTitleScreen() {
   await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
   await new Promise(resolve => window.setTimeout(resolve, 1400));
   loadingScreen.classList.add('hidden');
+  loadingScreen.setAttribute('aria-hidden', 'true');
   startScreen.classList.add('visible');
 }
 const startScreen = document.querySelector('#start-screen');
@@ -2679,12 +2743,12 @@ document.addEventListener('keydown', event => {
 
 function startExploring() {
   if (!sessionStartedAt) sessionStartedAt = performance.now();
+  showStoryLoading(60000);
   controls.lock();
 }
 startButton.addEventListener('click', startExploring);
 resumeButton.addEventListener('click', startExploring);
 controls.addEventListener('lock', () => {
-  if (startArtworkTimer) { window.clearInterval(startArtworkTimer); startArtworkTimer = null; }
   startScreen.classList.remove('visible');
   pauseScreen.classList.remove('visible');
   hud.classList.add('active');

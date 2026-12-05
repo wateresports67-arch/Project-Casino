@@ -1,3 +1,8 @@
+## 0.10.2 — Cinematic story loading
+
+- Added a 60-second story-mode loading presentation with five rotating user-supplied artwork references, progress animation, countdown, and rotating gameplay tips.
+- The loading sequence appears after entering Story Mode while the scene and controls initialize; it does not block the title screen.
+
 # Changelog
 
 ## v0.10.1 — Cinematic title screen redesign

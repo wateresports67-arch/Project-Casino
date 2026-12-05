@@ -14,7 +14,7 @@ const main = read('src/main.js');
 const css = read('src/style.css');
 
 if (pkg.name !== 'project-gta-x') errors.push('package.json name must be project-gta-x.');
-if (pkg.version !== '0.10.1') errors.push(`Expected package version 0.10.1, found ${pkg.version}.`);
+if (pkg.version !== '0.10.2') errors.push(`Expected package version 0.10.2, found ${pkg.version}.`);
 if (pkg.main !== 'electron/main.cjs') errors.push('Electron entry point is missing or incorrect.');
 
 const ids = [...html.matchAll(/\bid=["']([^"']+)["']/g)].map(match => match[1]);
@@ -22,6 +22,7 @@ const duplicates = ids.filter((id, index) => ids.indexOf(id) !== index);
 if (duplicates.length) errors.push(`Duplicate HTML IDs: ${[...new Set(duplicates)].join(', ')}`);
 const idSet = new Set(ids);
 if (!html.includes('GTA X Roleplay logo') || !html.includes('mir-s3-cdn-cf.behance.net/projects/404/')) errors.push('Supplied GTA X Roleplay logo is not wired into the HTML.');
+if (!html.includes('id="loading-artwork"') || !html.includes('id="loading-progress"') || !main.includes('showStoryLoading(60000)') || !main.includes('LOADING STORY MODE')) errors.push('60-second cinematic story loading sequence is incomplete.');
 if (!html.includes('start-screen-shade') || !html.includes('start-online-panel') || !html.includes('ENTER STORY MODE')) errors.push('Cinematic title screen layout is incomplete.');
 if (!css.includes('.start-screen-shade') || !css.includes('.start-layout') || !css.includes('.start-online-panel')) errors.push('Cinematic title screen styles are missing.');
 if (/casinoCredits|blackjackState|slots-spin|data-roulette-bet|roulette-wheel|blackjack-table|slot-reels|casino-panel|casino-shell/.test(main + html + css)) errors.push('Legacy chance-game logic or presentation remains.');

@@ -88,7 +88,7 @@
           </aside>
         </main>
 
-        <footer class="start-footer"><span>RYZE STUDIOS <i></i> PROJECT GTA X</span><span>THIRD-PERSON OPEN WORLD <i></i> VERSION 0.10.1</span></footer>
+        <footer class="start-footer"><span>RYZE STUDIOS <i></i> PROJECT GTA X</span><span>THIRD-PERSON OPEN WORLD <i></i> VERSION 0.10.2</span></footer>
       </div>
 
       <div id="pause-screen" class="screen pause-screen" role="dialog" aria-modal="true" aria-label="Project GTA X pause menu">
@@ -195,7 +195,7 @@
               </div>
             </section>
           </main>
-          <footer class="pause-footer"><div class="pause-footer-brand">RYZE STUDIOS <span>×</span> PROJECT GTA X</div><div class="pause-footer-controls"><kbd>ESC</kbd> RESUME <span>·</span> <kbd>ENTER</kbd> SELECT <span>·</span> <kbd>←</kbd><kbd>→</kbd> CHANGE TAB</div><div class="pause-footer-version">VERSION 0.9.2</div></footer>
+          <footer class="pause-footer"><div class="pause-footer-brand">RYZE STUDIOS <span>×</span> PROJECT GTA X</div><div class="pause-footer-controls"><kbd>ESC</kbd> RESUME <span>·</span> <kbd>ENTER</kbd> SELECT <span>·</span> <kbd>←</kbd><kbd>→</kbd> CHANGE TAB</div><div class="pause-footer-version">VERSION 0.10.2</div></footer>
         </div>
       </div>
 
@@ -300,14 +300,26 @@
           <footer class="arcade-footer"><span>SKILL CHALLENGE · PERSONAL SCORE ONLY</span><span>PRESS ESC TO CLOSE</span></footer>
         </div>
       </section>
-      <div id="loading-screen" class="loading-screen">
-        <div class="loading-inner">
-          <div class="studio-wordmark loading-wordmark"><span class="studio-monogram">RZ</span><span class="studio-wordmark-copy"><strong>RyZe Studios</strong><small>PRESENTS</small></span></div>
-          <img class="loading-logo-image" src="https://mir-s3-cdn-cf.behance.net/projects/404/a27657134926971.Y3JvcCw4MDgsNjMyLDAsMA.png" alt="Project GTA X" />
-          <div class="loading-game-title">PROJECT <em>GTA X</em></div>
-          <div class="loading-title">PREPARING THE RESORT</div>
-          <div class="loading-track"><span></span></div>
-          <div class="loading-footer">A RYZE STUDIOS PRODUCTION</div>
+      <div id="loading-screen" class="loading-screen" role="status" aria-live="polite" aria-hidden="false">
+        <div class="loading-artwork-frame">
+          <img id="loading-artwork" class="loading-artwork" src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR8QPZQobx7PmMnqUo-eOJqDo6yVWD0mbKyYSjA_B9bzw&s=10" alt="Project GTA X loading artwork" />
+          <div class="loading-artwork-shade"></div>
+        </div>
+        <div class="loading-interface">
+          <div class="loading-topline"><span>RYZE STUDIOS</span><span>PROJECT GTA X</span></div>
+          <div class="loading-bottom">
+            <div class="loading-copy">
+              <div class="loading-eyebrow">SAN ANDREAS · LOS SANTOS</div>
+              <div class="loading-game-title">PROJECT <em>GTA X</em></div>
+              <div id="loading-title" class="loading-title">PREPARING THE RESORT</div>
+              <p id="loading-tip" class="loading-tip">Explore the city, meet the locals, and make your own story.</p>
+            </div>
+            <div class="loading-progress-panel">
+              <div class="loading-progress-label"><span id="loading-status">INITIALIZING</span><strong id="loading-countdown">60</strong></div>
+              <div class="loading-track"><span id="loading-progress"></span></div>
+              <div class="loading-footer">A RYZE STUDIOS PRODUCTION <span>·</span> PLEASE WAIT</div>
+            </div>
+          </div>
         </div>
       </div>
     </div>

@@ -734,3 +734,37 @@ h2 { font-size: 54px; }
   .start-online-panel .lobby-input { height:30px; }
   .start-online-panel .lobby-button,.start-online-panel .small-button { min-height:31px; height:31px; }
 }
+
+
+/* Project GTA X cinematic story-mode loading sequence */
+.loading-screen { isolation: isolate; overflow: hidden; display: block; background: #050609; color: #fff; }
+.loading-screen.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+.loading-artwork-frame, .loading-artwork, .loading-artwork-shade { position: absolute; inset: 0; width: 100%; height: 100%; }
+.loading-artwork { object-fit: cover; object-position: center 38%; opacity: 1; transition: opacity 420ms ease; filter: saturate(.88) contrast(1.04); }
+.loading-artwork-shade { background: linear-gradient(90deg, rgba(4,6,10,.88) 0%, rgba(4,6,10,.55) 42%, rgba(4,6,10,.12) 100%), linear-gradient(0deg, rgba(3,4,7,.88) 0%, transparent 62%, rgba(3,4,7,.45) 100%); }
+.loading-interface { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; padding: clamp(24px,4vw,58px); }
+.loading-topline { display: flex; justify-content: space-between; color: rgba(255,255,255,.78); font: 800 10px 'DM Sans',sans-serif; letter-spacing: .25em; text-shadow: 0 2px 12px #000; }
+.loading-bottom { width: min(680px,100%); margin-top: auto; }
+.loading-copy { margin-bottom: 38px; text-shadow: 0 2px 18px rgba(0,0,0,.8); }
+.loading-eyebrow { color: #e6bd83; font: 800 10px 'DM Sans',sans-serif; letter-spacing: .24em; margin-bottom: 12px; }
+.loading-game-title { color: #fff; font: 900 clamp(38px,7vw,76px)/.98 'DM Sans',sans-serif; letter-spacing: -.045em; text-align: left; margin: 0 0 14px; }
+.loading-game-title em { color: #e6bd83; font-style: normal; }
+.loading-title { color: #fff; font: 800 12px 'DM Sans',sans-serif; letter-spacing: .19em; text-align: left; }
+.loading-tip { color: rgba(255,255,255,.78); font: 500 13px/1.5 'DM Sans',sans-serif; margin: 12px 0 0; max-width: 430px; }
+.loading-progress-panel { width: min(510px,100%); }
+.loading-progress-label { display: flex; justify-content: space-between; align-items: center; color: rgba(255,255,255,.78); font: 800 9px 'DM Sans',sans-serif; letter-spacing: .16em; }
+.loading-progress-label strong { color: #fff; font: 700 18px 'DM Sans',sans-serif; font-variant-numeric: tabular-nums; }
+.loading-track { height: 3px; background: rgba(255,255,255,.25); margin-top: 10px; overflow: hidden; }
+.loading-track span { width: 0; height: 100%; display: block; background: #e5bd83; transition: width 100ms linear; animation: none; box-shadow: 0 0 16px rgba(229,189,131,.6); }
+.loading-footer { margin-top: 13px; color: rgba(255,255,255,.5); font: 700 8px 'DM Sans',sans-serif; letter-spacing: .18em; text-align: left; }
+.loading-footer span { padding: 0 7px; color: #e5bd83; }
+.loading-screen:not(.story-loading) .loading-bottom { display: none; }
+.loading-screen:not(.story-loading) .loading-interface { justify-content: flex-start; align-items: flex-start; }
+.loading-screen:not(.story-loading) .loading-topline { display: none; }
+@media (max-width: 700px) {
+  .loading-artwork { object-position: 56% center; }
+  .loading-artwork-shade { background: linear-gradient(0deg, rgba(3,4,7,.94) 0%, rgba(3,4,7,.42) 75%, rgba(3,4,7,.18) 100%); }
+  .loading-interface { padding: 22px; }
+  .loading-copy { margin-bottom: 24px; }
+  .loading-tip { font-size: 11px; }
+}
