@@ -5,74 +5,13 @@ import { createJoeFrumple, animateJoeFrumple } from './joe-frumple.js';
 
 const root = document.querySelector('#game-root');
 const loadingScreen = document.querySelector('#loading-screen');
-const cinematicArtworkFiles = [
-  'joe-frumple-reference-01-suited-portrait.png',
-  'joe-frumple-reference-02-walking-suit.png',
-  'joe-frumple-reference-03-stylized-suit.png',
-  'joe-frumple-reference-04-full-outfit.png',
-  'joe-frumple-reference-05-suit-character.png'
-];
-let startArtworkIndex = 0;
-let loadingArtworkIndex = 0;
 let startArtworkTimer = null;
-let loadingArtworkTimer = null;
-
-function cinematicArtworkUrl(index) {
-  const file = cinematicArtworkFiles[index % cinematicArtworkFiles.length];
-  return `${import.meta.env.BASE_URL}assets/loading/${file}`;
-}
-
-function setCinematicArtwork(prefix, index) {
-  const image = document.querySelector(`#${prefix}-art-image`);
-  const blur = document.querySelector(`#${prefix}-art-blur`);
-  if (!image) return;
-  const nextUrl = cinematicArtworkUrl(index);
-  const preloader = new Image();
-  preloader.onload = () => {
-    image.classList.add('changing');
-    blur?.classList.add('changing');
-    window.setTimeout(() => {
-      image.src = nextUrl;
-      if (blur) blur.src = nextUrl;
-      image.classList.remove('changing');
-      blur?.classList.remove('changing');
-    }, 260);
-  };
-  preloader.onerror = () => {
-    image.src = nextUrl;
-    if (blur) blur.src = nextUrl;
-    image.classList.remove('changing');
-    blur?.classList.remove('changing');
-  };
-  preloader.src = nextUrl;
-
-  const counter = document.querySelector(`#${prefix}-art-index`);
-  if (counter) counter.textContent = `${String((index % cinematicArtworkFiles.length) + 1).padStart(2, '0')} / ${String(cinematicArtworkFiles.length).padStart(2, '0')}`;
-}
-
-function preloadCinematicArtwork() {
-  return Promise.all(cinematicArtworkFiles.map(file => new Promise(resolve => {
-    const image = new Image();
-    image.onload = resolve;
-    image.onerror = resolve;
-    image.src = cinematicArtworkUrl(cinematicArtworkFiles.indexOf(file));
-  })));
-}
 
 async function revealCinematicTitleScreen() {
-  const minimumSplashTime = new Promise(resolve => window.setTimeout(resolve, 2300));
-  loadingArtworkTimer = window.setInterval(() => {
-    loadingArtworkIndex = (loadingArtworkIndex + 1) % cinematicArtworkFiles.length;
-    setCinematicArtwork('loading', loadingArtworkIndex);
-  }, 1050);
-  await Promise.all([preloadCinematicArtwork(), minimumSplashTime]);
-  if (loadingArtworkTimer) window.clearInterval(loadingArtworkTimer);
+  await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  await new Promise(resolve => window.setTimeout(resolve, 1400));
   loadingScreen.classList.add('hidden');
   startScreen.classList.add('visible');
-  startArtworkTimer = window.setInterval(() => {
-    startArtworkIndex = (startArtworkIndex + 1) % cinematicArtworkFiles.length;
-    setCinematicArtwork('start', startArtworkIndex);
-  }, 7200);
 }
 const startScreen = document.querySelector('#start-screen');
 const pauseScreen = document.querySelector('#pause-screen');
@@ -172,12 +111,7 @@ document.querySelector('#pause-return-title').addEventListener('click', () => {
   settingsScreen.classList.remove('visible');
   hud.classList.remove('active');
   startScreen.classList.add('visible');
-  if (!startArtworkTimer) {
-    startArtworkTimer = window.setInterval(() => {
-      startArtworkIndex = (startArtworkIndex + 1) % cinematicArtworkFiles.length;
-      setCinematicArtwork('start', startArtworkIndex);
-    }, 7200);
-  }
+  // The title screen no longer depends on optional artwork files.
 });
 const locationLabel = document.querySelector('#location-label');
 const fpsCounter = document.querySelector('#fps-counter');
