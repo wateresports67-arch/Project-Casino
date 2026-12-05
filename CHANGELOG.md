@@ -2,6 +2,7 @@
 
 ## 0.9.4 — City traffic and performance refinement
 - Increased moving boulevard traffic from three to six original vehicles, reusing the existing sedan geometry and materials.
+- Added two more animated pedestrians on the Northside sidewalks, bringing the city pedestrian population to six.
 - Made renderer pixel-ratio handling consistent between startup, graphics-setting changes, and window resizing, with a device-pixel-ratio cap to avoid unexpected resolution spikes.
 - Kept the performance-first default profile and existing instanced city façade rendering.
 
