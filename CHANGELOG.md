@@ -1,3 +1,9 @@
+## 0.10.15 — Minimap scope correction
+
+- Moved the city minimap renderer to top-level scope so the main render loop can call it safely.
+- Added a regression assertion to ensure the minimap function stays outside and before the location updater.
+- No change to the minimap appearance, map contents, or **M** toggle.
+
 ## 0.10.14 — Live city minimap
 
 - Added a compact top-down city radar with the street grid, building footprints, parks, traffic, pedestrians, player heading, repair shop, and active delivery marker.

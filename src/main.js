@@ -2593,9 +2593,6 @@ function collidesAt(x, z, radius = player.radius) {
   return false;
 }
 
-function updateLocation() {
-  const p = player.position;
-  
 function updateCityMinimap(dt) {
   if (!cityMinimap || !cityMinimapContext) return;
   const visible = controls.isLocked && hud.classList.contains('active') &&
@@ -2689,6 +2686,11 @@ function updateCityMinimap(dt) {
   ctx.strokeRect(0.5, 0.5, width - 1, height - 1);
 }
 
+
+
+function updateLocation() {
+  const p = player.position;
+  
 const found = roomMarkers.find(r => p.x >= r.x1 && p.x <= r.x2 && p.z >= r.z1 && p.z <= r.z2);
   locationLabel.textContent = found ? found.name : 'THE OUTER CITY';
   if (pauseScreen?.classList.contains('visible')) syncPauseMenu();
