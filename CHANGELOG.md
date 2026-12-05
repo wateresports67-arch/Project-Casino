@@ -7,6 +7,8 @@
 - Kept the existing Electron application ID so this rebrand does not create a second Windows installation identity.
 - Replaced the old credit-based chance-game panel with a timing challenge that records a personal-best score only.
 - Added the first locally-built drivable city sedan with smooth throttle, steering, reverse, braking, camera follow, and obstacle collision checks.
+- Added four animated original city pedestrians and vehicle yielding so the sedan slows when a pedestrian is in its path.
+- Changed default graphics to a performance-first profile: medium resolution scale, 240 FPS cap, shadows off, and antialiasing off.
 
 ## 0.9.0 — Classic pause menu
 - Added a full-screen pause interface with MAP, BRIEF, STATS, ONLINE, SETTINGS, and GAME tabs.
