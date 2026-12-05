@@ -1,11 +1,11 @@
-# Project Casino branding and multiplayer
+# Project GTA X branding and multiplayer
 
 ## Desktop identity
-- Installed application / desktop shortcut name: **Project Casino**
-- Window title: **Project Casino**
-- Windows installer icon: `assets/project-casino.ico`
-- PNG logo: `assets/project-casino-logo.png`
-- SVG logo: `assets/project-casino-logo.svg`
+- Installed application / desktop shortcut name: **Project GTA X**
+- Window title: **Project GTA X**
+- Windows installer icon: `assets/project-gta-x.ico`
+- PNG logo: `assets/project-gta-x-logo.png`
+- SVG logo: `assets/project-gta-x-logo.svg`
 
 ## Multiplayer
 - Online friend rooms use WebSockets.
