@@ -1,4 +1,4 @@
-name: Build and publish Project Casino updates
+name: Build and publish Project GTA X updates
 on:
   push:
     tags:
