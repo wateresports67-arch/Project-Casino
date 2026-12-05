@@ -138,7 +138,7 @@
                     <text id="pause-map-player-label" x="438" y="349" class="map-you-label">YOU ARE HERE</text>
                     <text x="25" y="35" class="map-compass">N ↑</text><text x="795" y="447" text-anchor="end" class="map-scale">CITY DIRECTORY · ILLUSTRATIVE PLAN</text>
                   </svg>
-                  <div class="pause-map-legend"><span><i class="legend-player"></i> YOUR POSITION</span><span><i class="legend-poi"></i> AREA OF INTEREST</span><span>SELECT A TAB TO EXPLORE</span></div>
+                  <div class="pause-map-legend"><span><i class="legend-player"></i> YOUR POSITION</span><span><i class="legend-poi"></i> MISSION CHECKPOINT</span><span>SELECT A TAB TO EXPLORE</span></div>
                 </div>
                 <aside class="pause-map-details">
                   <div class="pause-section-kicker">CURRENT LOCATION</div>
@@ -163,8 +163,8 @@
             <section class="pause-page" data-pause-page="stats" role="tabpanel">
               <div class="pause-page-heading"><span>SESSION STATISTICS</span><small>THIS VISIT</small></div>
               <div class="pause-stats-grid">
-                <article><small>TIME IN RESORT</small><strong id="pause-stat-time">00:00</strong><span>Current session</span></article>
-                <article><small>CURRENT AREA</small><strong id="pause-stat-area">ATRIUM</strong><span>Where Joe is standing</span></article>
+                <article><small>TIME IN CITY</small><strong id="pause-stat-time">00:00</strong><span>Current session</span></article>
+                <article><small>CURRENT AREA</small><strong id="pause-stat-area">ATRIUM</strong><span>Where your character is standing</span></article>
                 <article><small>ONLINE PLAYERS</small><strong id="pause-stat-players">1</strong><span>Including you</span></article>
                 <article><small>CITY PEDESTRIANS & RESORT GUESTS</small><strong>25</strong><span>Characters around the city and resort</span></article>
               </div>
@@ -182,7 +182,7 @@
             <section class="pause-page" data-pause-page="game" role="tabpanel">
               <div class="pause-page-heading"><span>GAME</span><small>PROJECT GTA X · OPEN-WORLD ROLEPLAY</small></div>
               <div class="pause-game-layout">
-                <div><div class="pause-game-mark">PC</div><h2>YOUR RESORT<br /><em>IS WAITING.</em></h2><p>Pick up where you left off, adjust your experience, or return to the title screen.</p></div>
+                <div><div class="pause-game-mark">PC</div><h2>YOUR CITY<br /><em>IS WAITING.</em></h2><p>Pick up where you left off, adjust your experience, or return to the title screen.</p></div>
                 <div class="pause-game-actions"><button id="resume-button" class="pause-action-primary" type="button">RESUME EXPLORING <span>↗</span></button><button id="pause-open-settings" class="pause-action-secondary" type="button">SETTINGS</button><button id="pause-return-title" class="pause-action-secondary" type="button">RETURN TO TITLE</button></div>
               </div>
             </section>
@@ -268,28 +268,28 @@
       </div>
 
 
-      <section id="arcade-panel" class="casino-panel arcade-panel" aria-label="Arcade timing challenge" aria-hidden="true">
-        <div class="casino-shell">
-          <header class="casino-header">
-            <div><span class="casino-kicker">CITY ARCADE</span><h2>PRECISION TIMING</h2></div>
-            <div class="casino-bank">PERSONAL BEST<strong id="arcade-best">0</strong></div>
-            <button id="arcade-close" class="casino-close" type="button" aria-label="Close arcade">×</button>
+      <section id="arcade-panel" class="arcade-panel" aria-label="Arcade timing challenge" aria-hidden="true">
+        <div class="arcade-shell">
+          <header class="arcade-header">
+            <div><span class="arcade-kicker">CITY ARCADE</span><h2>PRECISION TIMING</h2></div>
+            <div class="arcade-best-label">PERSONAL BEST<strong id="arcade-best">0</strong></div>
+            <button id="arcade-close" class="arcade-close" type="button" aria-label="Close arcade">×</button>
           </header>
-          <div class="casino-content">
-            <section class="casino-game active">
-              <p class="casino-desc">Stop the moving marker inside the gold center zone. This is a score-only skill challenge.</p>
+          <div class="arcade-content">
+            <section class="arcade-game active">
+              <p class="arcade-desc">Stop the moving marker inside the gold center zone. This is a score-only skill challenge.</p>
               <div class="arcade-meter" role="img" aria-label="Moving timing marker with a gold target zone">
                 <span class="arcade-target"></span>
                 <span id="arcade-pointer" class="arcade-pointer"></span>
               </div>
-              <div class="casino-actions arcade-actions">
+              <div class="arcade-actions">
                 <button id="arcade-start" type="button">START ROUND</button>
                 <button id="arcade-stop" type="button" disabled>STOP · SPACE</button>
               </div>
-              <p class="casino-message" id="arcade-message" aria-live="polite">Start a round, then stop the marker as close to the center as you can.</p>
+              <p class="arcade-message" id="arcade-message" aria-live="polite">Start a round, then stop the marker as close to the center as you can.</p>
             </section>
           </div>
-          <footer class="casino-footer"><span>SKILL CHALLENGE · PERSONAL SCORE ONLY</span><span>PRESS ESC TO CLOSE</span></footer>
+          <footer class="arcade-footer"><span>SKILL CHALLENGE · PERSONAL SCORE ONLY</span><span>PRESS ESC TO CLOSE</span></footer>
         </div>
       </section>
       <div id="loading-screen" class="loading-screen">

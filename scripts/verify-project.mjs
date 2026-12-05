@@ -22,7 +22,7 @@ const duplicates = ids.filter((id, index) => ids.indexOf(id) !== index);
 if (duplicates.length) errors.push(`Duplicate HTML IDs: ${[...new Set(duplicates)].join(', ')}`);
 const idSet = new Set(ids);
 if (!html.includes('GTA X Roleplay logo') || !html.includes('mir-s3-cdn-cf.behance.net/projects/404/')) errors.push('Supplied GTA X Roleplay logo is not wired into the HTML.');
-if (/casinoCredits|blackjackState|slots-spin|data-roulette-bet/.test(main + html)) errors.push('Legacy credit-based chance-game logic or controls remain.');
+if (/casinoCredits|blackjackState|slots-spin|data-roulette-bet|roulette-wheel|blackjack-table|slot-reels|casino-panel|casino-shell/.test(main + html + css)) errors.push('Legacy chance-game logic or presentation remains.');
 if (!main.includes('function updateVehicleDriving') || !main.includes('function enterDrivableVehicle')) errors.push('Drivable vehicle controls are missing.');
 if (!main.includes('function startCityDeliveryMission') || !main.includes('function updateCityMission')) errors.push('City delivery objective logic is missing.');
 if (!main.includes('function createTrafficCar') || !main.includes('function updateCityTraffic')) errors.push('City traffic simulation is missing.');
