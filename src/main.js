@@ -1,7 +1,7 @@
 import "./style.css";
 import * as THREE from 'three';
 import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
-import { createJoeFrumple, animateJoeFrumple } from './joe-frumple.js';
+import { createJoeFrumple, createTrevorFrumple, animateJoeFrumple } from './joe-frumple.js';
 
 const root = document.querySelector('#game-root');
 const loadingScreen = document.querySelector('#loading-screen');
@@ -1428,6 +1428,174 @@ for (const side of [-1, 1]) {
   }
 }
 
+// CITY MICRO-DETAILS: small green spaces and ordinary street fixtures.
+const parkGroundMaterial = new THREE.MeshStandardMaterial({ color: 0x526849, roughness: 1 });
+const parkPathMaterial = new THREE.MeshStandardMaterial({ color: 0x8b8980, roughness: 0.96 });
+const parkHedgeMaterial = new THREE.MeshStandardMaterial({ color: 0x31513a, roughness: 1 });
+const benchWoodMaterial = new THREE.MeshStandardMaterial({ color: 0x72533c, roughness: 0.92 });
+const streetMetalMaterial = new THREE.MeshStandardMaterial({ color: 0x3c464b, metalness: 0.48, roughness: 0.56 });
+const hydrantMaterial = new THREE.MeshStandardMaterial({ color: 0xa83d31, roughness: 0.7 });
+const parkPatches = [
+  { x: 99, z: 104, width: 17, depth: 21 },
+  { x: -99, z: 104, width: 17, depth: 21 },
+  { x: 99, z: 332, width: 17, depth: 21 },
+  { x: -99, z: 332, width: 17, depth: 21 }
+];
+for (const park of parkPatches) {
+  const lawn = new THREE.Mesh(new THREE.PlaneGeometry(park.width, park.depth), parkGroundMaterial);
+  lawn.rotation.x = -Math.PI / 2;
+  lawn.position.set(park.x, 0.006, park.z);
+  lawn.receiveShadow = true;
+  scene.add(lawn);
+  const path = new THREE.Mesh(new THREE.PlaneGeometry(1.55, park.depth - 1.2), parkPathMaterial);
+  path.rotation.x = -Math.PI / 2;
+  path.position.set(park.x, 0.014, park.z);
+  scene.add(path);
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 5; i += 1) {
+      sphere(0.62, parkHedgeMaterial, [park.x + side * 7.9, 0.42, park.z - 8 + i * 4], [0.9, 0.7, 1.25]);
+    }
+    const bx = park.x + side * 4.7;
+    box(1.65, 0.12, 0.52, benchWoodMaterial, [bx, 0.56, park.z - 3]);
+    box(1.65, 0.12, 0.16, benchWoodMaterial, [bx, 0.94, park.z - 3.20]);
+    for (const legSide of [-1, 1]) {
+      box(0.10, 0.52, 0.11, streetMetalMaterial, [bx + legSide * 0.61, 0.30, park.z - 3]);
+    }
+  }
+  cylinder(0.28, 0.31, 0.72, streetMetalMaterial, [park.x + 6.0, 0.36, park.z + 5], 12);
+  cylinder(0.31, 0.31, 0.07, streetMetalMaterial, [park.x + 6.0, 0.74, park.z + 5], 12);
+  cylinder(0.65, 0.72, 0.18, cityConcrete, [park.x - 5.0, 0.10, park.z + 5], 18);
+  cylinder(0.42, 0.46, 0.24, cityGlass, [park.x - 5.0, 0.28, park.z + 5], 18);
+  for (let i = 0; i < 16; i += 1) {
+    const fx = park.x + Math.sin(i * 7.31) * 6.2;
+    const fz = park.z + Math.cos(i * 4.17) * 8.0;
+    if (Math.abs(fx - park.x) < 1.4) continue;
+    const flowerMat = [cityWindowLit, cityPaint, parkHedgeMaterial][i % 3];
+    sphere(0.075, flowerMat, [fx, 0.28, fz], [1, 0.8, 1]);
+  }
+}
+
+// A shared instanced grass batch keeps dense lawn detail inexpensive.
+let detailSeed = 0x5137a9;
+function detailRandom() {
+  detailSeed = (detailSeed * 1664525 + 1013904223) >>> 0;
+  return detailSeed / 4294967296;
+}
+const grassBladeGeometry = new THREE.ConeGeometry(0.047, 0.31, 3);
+const grassBladeMaterial = new THREE.MeshStandardMaterial({ color: 0x6d9556, roughness: 1 });
+const grassBlades = new THREE.InstancedMesh(grassBladeGeometry, grassBladeMaterial, 1800);
+const grassDummy = new THREE.Object3D();
+let grassBladeCount = 0;
+for (const park of parkPatches) {
+  for (let i = 0; i < 450; i += 1) {
+    const x = park.x + (detailRandom() - 0.5) * (park.width - 0.8);
+    const z = park.z + (detailRandom() - 0.5) * (park.depth - 0.8);
+    if (Math.abs(x - park.x) < 1.2) continue;
+    grassDummy.position.set(x, 0.14, z);
+    grassDummy.rotation.set((detailRandom() - 0.5) * 0.38, detailRandom() * Math.PI, (detailRandom() - 0.5) * 0.55);
+    const scale = 0.65 + detailRandom() * 0.75;
+    grassDummy.scale.set(scale, scale, scale);
+    grassDummy.updateMatrix();
+    grassBlades.setMatrixAt(grassBladeCount++, grassDummy.matrix);
+  }
+}
+grassBlades.count = grassBladeCount;
+grassBlades.instanceMatrix.needsUpdate = true;
+grassBlades.computeBoundingSphere();
+grassBlades.castShadow = false;
+scene.add(grassBlades);
+
+// Covers, kerb drains, hydrants, bollards, utility lines, and rooftop plant equipment.
+const manholeMat = new THREE.MeshStandardMaterial({ color: 0x4a5052, metalness: 0.66, roughness: 0.74 });
+for (const [x, z] of [[-7, 53], [7, 53], [-194, 150], [194, 250], [5, 350]]) {
+  const cover = new THREE.Mesh(new THREE.CircleGeometry(0.58, 18), manholeMat);
+  cover.rotation.x = -Math.PI / 2;
+  cover.position.set(x, 0.043, z);
+  scene.add(cover);
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.49, 0.56, 18), streetMetalMaterial);
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.set(x, 0.047, z);
+  scene.add(ring);
+}
+for (const [x, z] of [[-10, 45], [10, 45], [-10, 64], [10, 64], [-31, 150], [31, 250]]) {
+  cylinder(0.15, 0.20, 0.48, hydrantMaterial, [x, 0.24, z], 10);
+  cylinder(0.23, 0.23, 0.10, hydrantMaterial, [x, 0.48, z], 10);
+  cylinder(0.075, 0.075, 0.22, hydrantMaterial, [x, 0.61, z], 10);
+  for (const side of [-1, 1]) cylinder(0.08, 0.08, 0.14, hydrantMaterial, [x + side * 0.18, 0.38, z], 8);
+}
+for (const [x, z] of [[-9, 72], [9, 72], [-111, 150], [111, 250]]) {
+  cylinder(0.075, 0.09, 0.72, streetMetalMaterial, [x, 0.36, z], 8);
+  cylinder(0.11, 0.11, 0.09, hydrantMaterial, [x, 0.73, z], 8);
+}
+for (const z of [44, 62, 148, 252, 348]) {
+  for (const side of [-1, 1]) {
+    box(0.78, 0.018, 0.24, streetMetalMaterial, [side * 10.3, 0.045, z]);
+    for (let slot = 0; slot < 5; slot += 1) {
+      box(0.025, 0.02, 0.18, parkHedgeMaterial, [side * 10.3 - 0.30 + slot * 0.15, 0.057, z]);
+    }
+  }
+}
+
+// A few power poles with sagging cables along the city service road.
+const utilityWood = new THREE.MeshStandardMaterial({ color: 0x5d4b39, roughness: 1 });
+for (const side of [-1, 1]) {
+  const poleX = side * 28;
+  const poleZs = [88, 158, 228, 298, 368];
+  for (const z of poleZs) {
+    cylinder(0.13, 0.17, 7.8, utilityWood, [poleX, 3.9, z], 8);
+    box(1.9, 0.12, 0.14, utilityWood, [poleX, 7.45, z]);
+    for (const offset of [-0.72, 0, 0.72]) cylinder(0.045, 0.045, 0.28, streetMetalMaterial, [poleX + offset, 7.62, z], 6);
+  }
+  for (let i = 0; i < poleZs.length - 1; i += 1) {
+    const z1 = poleZs[i], z2 = poleZs[i + 1];
+    const cable = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(poleX, 7.65, z1),
+      new THREE.Vector3(poleX, 7.30, (z1 + z2) * 0.5),
+      new THREE.Vector3(poleX, 7.65, z2)
+    ]);
+    const wire = new THREE.Mesh(new THREE.TubeGeometry(cable, 10, 0.018, 4, false),
+      new THREE.MeshStandardMaterial({ color: 0x20272b, roughness: 0.92 }));
+    wire.castShadow = false;
+    scene.add(wire);
+  }
+}
+for (const [x, z, width, depth, height] of [...cityBlocks, ...expandedCityColumns.flatMap((bx, col) =>
+  expandedCityRows.map((bz, row) => [bx, bz, 27 + (col % 3) * 3, 28 + (row % 2) * 4, 25 + ((col * 3 + row * 5) % 7) * 6])
+)]) {
+  const rooftopX = x + width * 0.20, rooftopZ = z + depth * 0.18;
+  box(2.5, 1.05, 1.8, cityTrim, [rooftopX, height + 0.55, rooftopZ]);
+  box(1.75, 0.08, 1.28, streetMetalMaterial, [rooftopX, height + 1.12, rooftopZ]);
+  for (let vent = 0; vent < 4; vent += 1) {
+    box(0.05, 0.025, 0.82, cityTrim, [rooftopX - 0.58 + vent * 0.38, height + 1.17, rooftopZ]);
+  }
+}
+
+function addStorefrontSign(x, z, label, accentColor) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 128;
+  const context = canvas.getContext('2d');
+  context.fillStyle = '#151c22';
+  context.fillRect(0, 0, 512, 128);
+  context.fillStyle = accentColor;
+  context.fillRect(12, 12, 488, 9);
+  context.fillStyle = '#f1eee5';
+  context.font = 'bold 48px Arial';
+  context.textAlign = 'center';
+  context.textBaseline = 'middle';
+  context.fillText(label, 256, 73, 470);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 1.15),
+    new THREE.MeshBasicMaterial({ map: texture, side: THREE.DoubleSide, toneMapped: false }));
+  sign.position.set(x, 3.45, z);
+  scene.add(sign);
+}
+addStorefrontSign(-77, 70.0, 'NORTHSIDE MARKET', '#c88b56');
+addStorefrontSign(77, 70.0, 'AUTO SERVICE', '#7f9eb2');
+addStorefrontSign(-43, 71.5, 'CORNER CAFE', '#83a68e');
+addStorefrontSign(43, 71.5, 'CITY CLEANERS', '#c08f9a');
+
 // Parked vehicles are decorative traffic props along the curb.
 const carPaints = [0x26394b, 0x777b80, 0x25282d, 0x8c3e32, 0xc3b99f, 0x31564d];
 const tireMat = new THREE.MeshStandardMaterial({ color: 0x111315, roughness: 0.98 });
@@ -1507,6 +1675,74 @@ for (const side of [-1, 1]) {
     vehicleWheelPivots.push(pivot);
   }
 }
+
+// Ordinary traffic keeps the original sedan silhouette.
+const trafficVehiclePrototype = drivableVehicleGroup.clone(true);
+const vehicleCarbon = new THREE.MeshStandardMaterial({ color: 0x111619, metalness: 0.36, roughness: 0.48 });
+const vehicleAccent = new THREE.MeshStandardMaterial({ color: 0xd85b38, metalness: 0.3, roughness: 0.42 });
+const vehicleVent = new THREE.MeshStandardMaterial({ color: 0x080c10, roughness: 0.82 });
+const vehicleBrake = new THREE.MeshStandardMaterial({ color: 0x9b302b, metalness: 0.24, roughness: 0.48 });
+const addRacePart = (geometry, material, position, rotation = [0, 0, 0]) => {
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.position.set(...position);
+  mesh.rotation.set(...rotation);
+  mesh.castShadow = false;
+  mesh.receiveShadow = false;
+  drivableVehicleGroup.add(mesh);
+  return mesh;
+};
+
+// Lower nose, wide front splitter, bumper intake, and front canards.
+addRacePart(new THREE.BoxGeometry(1.78, 0.075, 1.22), vehiclePaint, [0, 1.035, -1.35], [-0.025, 0, 0]);
+addRacePart(new THREE.BoxGeometry(2.12, 0.105, 0.48), vehiclePaint, [0, 0.47, -2.22]);
+addRacePart(new THREE.BoxGeometry(2.30, 0.075, 0.46), vehicleCarbon, [0, 0.34, -2.38]);
+addRacePart(new THREE.BoxGeometry(1.08, 0.20, 0.075), vehicleVent, [0, 0.67, -2.405]);
+for (const side of [-1, 1]) {
+  addRacePart(new THREE.BoxGeometry(0.16, 0.095, 0.065), vehicleAccent, [side * 0.78, 0.51, -2.40]);
+  addRacePart(new THREE.BoxGeometry(0.055, 0.022, 0.82), vehicleAccent, [side * 0.30, 1.084, -1.35]);
+  for (let vent = 0; vent < 3; vent += 1) {
+    addRacePart(new THREE.BoxGeometry(0.045, 0.018, 0.48), vehicleVent, [side * 0.66, 1.082, -1.38 + vent * 0.13]);
+  }
+  addRacePart(new THREE.BoxGeometry(0.12, 0.16, 1.05), vehicleCarbon, [side * 1.035, 0.48, -0.02]);
+  addRacePart(new THREE.BoxGeometry(0.10, 0.13, 0.72), vehicleAccent, [side * 1.04, 0.56, 0.10]);
+  addRacePart(new THREE.BoxGeometry(0.075, 0.26, 0.72), vehicleVent, [side * 1.015, 1.08, 0.68], [0.12, 0, 0]);
+  addRacePart(new THREE.BoxGeometry(0.22, 0.06, 0.13), vehicleAccent, [side * 0.67, 1.02, 2.31]);
+  addRacePart(new THREE.BoxGeometry(0.075, 0.22, 0.08), vehicleCarbon, [side * 0.70, 1.58, 1.86]);
+}
+// Rear diffuser, exhaust finishers, deck vents, and tall track wing.
+addRacePart(new THREE.BoxGeometry(1.92, 0.20, 0.38), vehicleCarbon, [0, 0.38, 2.34]);
+for (let fin = -2; fin <= 2; fin += 1) {
+  addRacePart(new THREE.BoxGeometry(0.045, 0.20, 0.38), vehicleVent, [fin * 0.30, 0.28, 2.40]);
+}
+for (const side of [-1, 1]) {
+  const exhaust = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.085, 0.16, 12), vehicleAlloy);
+  exhaust.rotation.x = Math.PI / 2;
+  exhaust.position.set(side * 0.58, 0.56, 2.43);
+  drivableVehicleGroup.add(exhaust);
+}
+for (let vent = 0; vent < 6; vent += 1) {
+  addRacePart(new THREE.BoxGeometry(0.78, 0.022, 0.035), vehicleVent, [0, 1.925, 0.80 + vent * 0.12]);
+}
+addRacePart(new THREE.BoxGeometry(0.075, 0.22, 0.08), vehicleCarbon, [-0.70, 1.58, 1.86]);
+addRacePart(new THREE.BoxGeometry(2.30, 0.105, 0.36), vehicleCarbon, [0, 1.82, 2.02], [-0.05, 0, 0]);
+addRacePart(new THREE.BoxGeometry(2.18, 0.045, 0.23), vehicleAccent, [0, 1.885, 2.02], [-0.05, 0, 0]);
+
+// Seven-spoke alloy wheel faces and red brake calipers.
+for (const pivot of vehicleWheelPivots) {
+  const rimFace = new THREE.Mesh(new THREE.CylinderGeometry(0.245, 0.245, 0.055, 18), vehicleAlloy);
+  rimFace.rotation.z = Math.PI / 2;
+  pivot.add(rimFace);
+  for (let spokeIndex = 0; spokeIndex < 7; spokeIndex += 1) {
+    const angle = (Math.PI * 2 * spokeIndex) / 7;
+    const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.25, 0.055), vehicleAlloy);
+    spoke.position.set(0, Math.sin(angle) * 0.115, Math.cos(angle) * 0.115);
+    spoke.rotation.x = -angle;
+    pivot.add(spoke);
+  }
+  const caliper = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.24, 0.12), vehicleBrake);
+  caliper.position.set(0.17, 0.035, 0.10);
+  pivot.add(caliper);
+}
 drivableVehicleGroup.position.set(8, 0, 70);
 scene.add(drivableVehicleGroup);
 const vehicle = {
@@ -1529,7 +1765,7 @@ const vehicleExitOffset = new THREE.Vector3();
 // Light boulevard traffic. Vehicles reuse the sedan's geometry/materials to keep
 // the moving city cars inexpensive; only their body paint is unique.
 function createTrafficCar(x, z, heading, speed, color, direction) {
-  const group = drivableVehicleGroup.clone(true);
+  const group = trafficVehiclePrototype.clone(true);
   group.position.set(x, 0, z);
   group.rotation.y = heading;
   group.scale.setScalar(0.82);
@@ -1689,9 +1925,42 @@ let fpsTime = 0;
 
 // Joe Frumple is an original articulated 3D character. His complete model and
 // animation rig are generated locally, so there are no remote asset dependencies.
-const joeCharacter = createJoeFrumple();
-const avatar = joeCharacter.group;
+const savedCharacter = localStorage.getItem('projectGtaXCharacter') === 'trevor' ? 'trevor' : 'joe';
+const playerCharacterRoster = { joe: createJoeFrumple(), trevor: null };
+if (savedCharacter === 'trevor') playerCharacterRoster.trevor = createTrevorFrumple();
+let playerCharacterType = savedCharacter;
+let playerCharacter = playerCharacterRoster[playerCharacterType];
+let avatar = playerCharacter.group;
 scene.add(avatar);
+
+const characterToast = document.createElement('div');
+characterToast.className = 'character-switch-toast';
+characterToast.setAttribute('role', 'status');
+characterToast.setAttribute('aria-live', 'polite');
+root.append(characterToast);
+let characterToastTimer = 0;
+function showCharacterToast() {
+  window.clearTimeout(characterToastTimer);
+  characterToast.textContent = 'CHARACTER SELECTED  ·  ' + (playerCharacterType === 'trevor' ? 'TREVOR' : 'JOE FRUMPLE');
+  characterToast.classList.add('visible');
+  characterToastTimer = window.setTimeout(() => characterToast.classList.remove('visible'), 2400);
+}
+function switchPlayerCharacter() {
+  if (vehicle.occupied) return false;
+  const previousYaw = avatar.rotation.y;
+  scene.remove(avatar);
+  playerCharacterType = playerCharacterType === 'joe' ? 'trevor' : 'joe';
+  if (!playerCharacterRoster[playerCharacterType]) playerCharacterRoster[playerCharacterType] = createTrevorFrumple();
+  playerCharacter = playerCharacterRoster[playerCharacterType];
+  avatar = playerCharacter.group;
+  avatar.position.set(player.position.x, player.position.y, player.position.z);
+  avatar.rotation.y = previousYaw;
+  avatar.visible = cameraMode === 'thirdPerson';
+  scene.add(avatar);
+  localStorage.setItem('projectGtaXCharacter', playerCharacterType);
+  showCharacterToast();
+  return true;
+}
 
 function setCameraMode(mode) {
   cameraMode = mode;
@@ -1962,7 +2231,7 @@ function updateAvatar(dt) {
   if (vehicle.occupied) { avatar.visible = false; return; }
   avatar.visible = cameraMode === 'thirdPerson';
   avatar.position.set(player.position.x, player.position.y, player.position.z);
-  animateJoeFrumple(joeCharacter, {
+  animateJoeFrumple(playerCharacter, {
     dt,
     time: clock.elapsedTime,
     moving: isMoving,
@@ -2419,7 +2688,7 @@ function startCityDeliveryMission(actor) {
   cityMissionHud?.classList.add('visible');
   cityMissionHud?.classList.remove('complete');
   if (cityMissionObjective) cityMissionObjective.textContent = 'Reach the blue checkpoint in the Northside District.';
-  playNpcVoice(actor, 'Could you take this parcel up to the blue checkpoint in the Northside District? I marked the destination on your map. You can walk or take the blue sedan.', false);
+  playNpcVoice(actor, 'Could you take this parcel up to the blue checkpoint in the Northside District? I marked the destination on your map. You can walk or take the GT3 RS.', false);
   syncPauseMenu(true);
   return true;
 }
@@ -2484,7 +2753,7 @@ function updateNpcInteraction() {
   vehicleControlsHint?.classList.remove('visible');
   vehicleSpeedometer?.classList.remove('visible');
   if (isNearDrivableVehicle()) {
-    npcInteractionHint.textContent = 'E  ENTER VEHICLE';
+    npcInteractionHint.textContent = 'E  ENTER GT3 RS';
     npcInteractionHint.classList.add('visible');
     return;
   }
@@ -2814,6 +3083,11 @@ window.addEventListener('keydown', (event) => {
     event.preventDefault();
     keys.clear();
     controls.unlock();
+    return;
+  }
+  if (event.code === 'KeyH' && !event.repeat && controls.isLocked && !vehicle.occupied) {
+    event.preventDefault();
+    switchPlayerCharacter();
     return;
   }
   if (event.code === 'KeyE' && !event.repeat && controls.isLocked) {

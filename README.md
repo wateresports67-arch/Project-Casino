@@ -2,11 +2,14 @@
 
 A downloadable Windows desktop **third-person open-world city roleplay game** built with Electron and Three.js. It uses original fictional city scenery and character assets, with a luxury resort as one location inside the wider city.
 
-## Current features (v0.10.4)
+## Current features (v0.10.5)
 
 - Third-person over-the-shoulder camera by default; press **V** to toggle first person
-- Drivable city sedan: approach and press **E** to enter or exit; use **W/S** to drive/reverse, **A/D** to steer, and **Space** to brake; a compact live MPH/gear display appears while driving
+- Drivable GT3 RS-inspired sports car: approach and press **E** to enter or exit; use **W/S** to drive/reverse, **A/D** to steer, and **Space** to brake; a compact live MPH/gear display appears while driving
 - Remappable keyboard actions for movement, sprint, jump, camera switching, and pause
+- Press **H** during gameplay to switch between Joe Frumple and the alternate Trevor character; selection is saved locally
+- Four walkable pocket parks with instanced grass, flowers, benches, shrubs, and small fountains
+- More city detail: manhole covers, drains, hydrants, bollards, utility lines, rooftop HVAC equipment, and storefront signs
 - Controller movement and right-stick camera look, with remappable action buttons and adjustable stick deadzone
 - Camera-relative movement, mouse look, remappable keyboard defaults (WASD, Shift, Space, V, Esc), and mouse-wheel camera zoom
 - Camera spring follow, zoom, and three-probe obstruction checks

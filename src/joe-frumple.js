@@ -307,3 +307,55 @@ export function animateJoeFrumple(character, state = {}) {
     rig.lastState = air ? 'jump' : sprinting && moving ? 'run' : moving ? 'walk' : 'idle';
   }
 }
+
+
+// Alternate playable character: an original, rough-edged drifter with casual clothes.
+// This is a procedural variant created for Project GTA X, not a ripped game asset.
+export function createTrevorFrumple() {
+  const character = createJoeFrumple();
+  const palette = new Map([
+    [0x20242b, 0xaaa89f], [0x15191f, 0x929087], [0x343b45, 0xb9b6ad],
+    [0x263b58, 0x303b49], [0xd7d8d5, 0xaaa89f], [0x75452f, 0xc28d70],
+    [0x8b583d, 0xd39d7e], [0x101113, 0x55483f], [0x202226, 0x77695d],
+    [0x171a20, 0x292a2b], [0xe5e3dc, 0x696b6b], [0x9a8058, 0x77746e]
+  ]);
+  character.group.traverse(object => {
+    if (!object.isMesh || !object.material?.color) return;
+    const replacement = palette.get(object.material.color.getHex());
+    if (replacement === undefined) return;
+    object.material = object.material.clone();
+    object.material.color.setHex(replacement);
+    object.material.roughness = 0.88;
+  });
+  character.rig.body.scale.set(1.035, 1, 1.015);
+  character.rig.head.children.forEach(object => {
+    if (!object.isMesh || !object.material?.color) return;
+    const color = object.material.color.getHex();
+    if (color === 0x55483f || color === 0x77695d) {
+      object.scale.y *= 0.76;
+      object.position.y -= 0.025;
+    }
+  });
+  const facialHair = new THREE.MeshStandardMaterial({ color: 0x403b37, roughness: 1 });
+  const beard = new THREE.Mesh(new THREE.SphereGeometry(0.12, 18, 12), facialHair);
+  beard.position.set(0, 1.704, -0.137);
+  beard.scale.set(1.02, 0.43, 0.28);
+  beard.castShadow = true;
+  character.rig.head.add(beard);
+  const moustacheLeft = new THREE.Mesh(new THREE.BoxGeometry(0.067, 0.022, 0.018), facialHair);
+  moustacheLeft.position.set(-0.039, 1.747, -0.166);
+  moustacheLeft.rotation.z = 0.10;
+  const moustacheRight = moustacheLeft.clone();
+  moustacheRight.position.x = 0.039;
+  moustacheRight.rotation.z = -0.10;
+  character.rig.head.add(moustacheLeft, moustacheRight);
+  const tattoo = new THREE.MeshStandardMaterial({ color: 0x625b50, roughness: 1 });
+  for (let i = 0; i < 3; i += 1) {
+    const mark = new THREE.Mesh(new THREE.BoxGeometry(0.034, 0.012, 0.009), tattoo);
+    mark.position.set(-0.018 + i * 0.018, -0.21 + i * 0.025, -0.083);
+    mark.rotation.z = -0.18;
+    character.rig.arms[0].elbow.add(mark);
+  }
+  character.group.name = 'Trevor Character Variant';
+  return character;
+}

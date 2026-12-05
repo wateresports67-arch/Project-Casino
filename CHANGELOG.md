@@ -1,3 +1,11 @@
+## 0.10.5 — City detail, GT3 RS-style car, and character switching
+
+- Added a player-drivable, original GT3 RS-inspired sports car with a low track-focused body, front splitter, hood vents, side intakes, rear diffuser, wing, exhaust finishers, multi-spoke wheels, and brake details; ordinary traffic keeps its sedan body.
+- Added a saved Joe Frumple / Trevor character toggle on **H**, with a distinct casual outfit, facial hair, and a selection confirmation.
+- Added four walkable pocket parks with instanced grass, flowers, benches, shrubs, and small fountains.
+- Added street manholes, drain grates, hydrants, bollards, utility poles and wires, rooftop HVAC props, and generated storefront signs.
+- Kept repeated grass and street geometry batched for performance.
+
 ## 0.10.4 — GTA-style map composition and atmosphere
 
 - Moved the expanded city map to the right side of the pause screen, with the live gameplay view and compact session details on the left.
