@@ -1,10 +1,11 @@
 # Changelog
 
-## 0.9.1 — Project GTA X rebrand
+## 0.9.1 — Project GTA X rebrand and arcade cleanup
 - Renamed the game, desktop product, window title, and Windows installer to Project GTA X.
 - Added the supplied GTA X Roleplay logo to the title screen, HUD, pause menu, and loading screen.
 - Updated installer workflow metadata, app package metadata, and structural verification for version 0.9.1.
 - Kept the existing Electron application ID so this rebrand does not create a second Windows installation identity.
+- Replaced the old credit-based chance-game panel with a timing challenge that records a personal-best score only.
 
 # Changelog
 
