@@ -1,3 +1,10 @@
+## 0.10.4 — GTA-style map composition and atmosphere
+
+- Moved the expanded city map to the right side of the pause screen, with the live gameplay view and compact session details on the left.
+- Reordered pause tabs to MAP, BRIEF, STATS, SETTINGS, GAME, ONLINE.
+- Switched distance haze to exponential atmospheric fog while retaining the existing dynamic day/night lighting and performance-oriented rendering settings.
+- Kept camera-relative weighted movement, momentum turning, smooth camera follow, character animation damping, and lightweight tire/suspension physics already in the project.
+
 ## 0.10.3 — Cinematic pause menu redesign
 
 - Replaced the heavy boxed pause layout with a translucent, blurred gameplay backdrop and restrained GTA-style horizontal navigation.

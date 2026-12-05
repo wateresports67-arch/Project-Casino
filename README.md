@@ -2,7 +2,7 @@
 
 A downloadable Windows desktop **third-person open-world city roleplay game** built with Electron and Three.js. It uses original fictional city scenery and character assets, with a luxury resort as one location inside the wider city.
 
-## Current features (v0.10.3)
+## Current features (v0.10.4)
 
 - Third-person over-the-shoulder camera by default; press **V** to toggle first person
 - Drivable city sedan: approach and press **E** to enter or exit; use **W/S** to drive/reverse, **A/D** to steer, and **Space** to brake; a compact live MPH/gear display appears while driving

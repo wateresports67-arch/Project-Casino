@@ -257,7 +257,7 @@ const network = {
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x8eabc0);
-scene.fog = new THREE.Fog(0x8eabc0, 165, 560);
+scene.fog = new THREE.FogExp2(0x8eabc0, 0.0025);
 
 const camera = new THREE.PerspectiveCamera(gameSettings.fov, window.innerWidth / window.innerHeight, 0.08, 650);
 camera.position.set(0, 1.7, 18);

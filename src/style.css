@@ -1078,3 +1078,32 @@ h2 { font-size: 54px; }
   .pause-footer-version { display:none; }
 }
 @media(prefers-reduced-motion:reduce) { .pause-page.active { animation:none; } }
+
+
+/* Final map placement follows the familiar GTA V pause composition:
+   gameplay backdrop remains visible on the left, expanded map sits on the right. */
+.pause-map-layout {
+  grid-template-columns: minmax(215px, .68fr) minmax(0, 1.75fr);
+}
+.pause-map-frame { order: 2; }
+.pause-map-details {
+  order: 1;
+  padding: 12px 22px 14px 0;
+  border-left: 0;
+  border-right: 1px solid rgba(255,255,255,.18);
+  background: linear-gradient(270deg, rgba(4,7,11,.12), rgba(4,7,11,.32));
+}
+@media(max-width:900px) {
+  .pause-map-layout { grid-template-columns: minmax(190px, .68fr) minmax(0, 1.5fr); }
+}
+@media(max-width:650px) {
+  .pause-map-layout { grid-template-columns: 1fr; }
+  .pause-map-frame { order: 1; }
+  .pause-map-details {
+    order: 2;
+    padding: 14px 2px 8px;
+    border-right: 0;
+    border-top: 1px solid rgba(255,255,255,.18);
+    background: transparent;
+  }
+}
