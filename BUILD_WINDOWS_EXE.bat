@@ -1,7 +1,7 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-echo Installing Project Casino desktop dependencies...
+echo Installing Project GTA X desktop dependencies...
 call npm install
 if errorlevel 1 (
   echo Dependency installation failed. Check your internet connection and Node.js installation.
@@ -9,7 +9,7 @@ if errorlevel 1 (
   exit /b 1
 )
 echo.
-echo Building the Project Casino Windows installer...
+echo Building the Project GTA X Windows installer...
 call npm run dist:win
 if errorlevel 1 (
   echo.
