@@ -13,8 +13,8 @@ const html = read('index.html');
 const main = read('src/main.js');
 const css = read('src/style.css');
 
-if (pkg.name !== 'project-casino') errors.push('package.json name must remain project-casino.');
-if (pkg.version !== '0.9.0') errors.push(`Expected package version 0.9.0, found ${pkg.version}.`);
+if (pkg.name !== 'project-gta-x') errors.push('package.json name must be project-gta-x.');
+if (pkg.version !== '0.9.1') errors.push(`Expected package version 0.9.1, found ${pkg.version}.`);
 if (pkg.main !== 'electron/main.cjs') errors.push('Electron entry point is missing or incorrect.');
 
 const ids = [...html.matchAll(/\bid=["']([^"']+)["']/g)].map(match => match[1]);
@@ -54,6 +54,7 @@ for (const file of [
 for (const selector of ['.pause-screen','.pause-nav','.pause-map-layout','.pause-page.active','.pause-footer']) {
   if (!css.includes(selector)) errors.push(`Missing pause-menu styling ${selector}.`);
 }
+if (pkg.build?.productName !== 'Project GTA X') errors.push('Windows product name must be Project GTA X.');
 if (pkg.build?.nsis?.createDesktopShortcut !== true) errors.push('Windows installer desktop shortcut is not enabled.');
 if (pkg.build?.nsis?.createStartMenuShortcut !== true) errors.push('Windows installer Start Menu shortcut is not enabled.');
 if (pkg.publish?.[0]?.owner === 'YOUR_GITHUB_USERNAME') warn.push('Automatic updates still need the real GitHub owner set in package.json.');
@@ -64,6 +65,6 @@ if (errors.length) {
   for (const error of errors) console.error(`- ${error}`);
   process.exit(1);
 }
-console.log(`Project Casino ${pkg.version}: structural verification passed (${ids.length} unique HTML IDs).`);
+console.log(`Project GTA X ${pkg.version}: structural verification passed (${ids.length} unique HTML IDs).`);
 console.log('Pause menu sections, controls, map marker, local assets, server files, installer shortcuts, and source files are present.');
 for (const item of warn) console.warn(`WARNING: ${item}`);
