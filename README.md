@@ -2,7 +2,7 @@
 
 A downloadable Windows desktop **third-person open-world city roleplay game** built with Electron and Three.js. It uses original fictional city scenery and character assets, with a luxury resort as one location inside the wider city.
 
-## Current features (v0.9.3)
+## Current features (v0.9.4)
 
 - Third-person over-the-shoulder camera by default; press **V** to toggle first person
 - Drivable city sedan: approach and press **E** to enter or exit; use **W/S** to drive/reverse, **A/D** to steer, and **Space** to brake; a compact live MPH/gear display appears while driving
@@ -77,7 +77,7 @@ Use the secure `wss://` connection for internet servers. Do not share your room 
 
 ## Get a normal Windows installer
 
-This source project does not include a compiled installer. The easiest route is to use the included GitHub Actions Windows build. Follow [GET_INSTALLER.md](GET_INSTALLER.md): open the existing GitHub repository, run **Build Project GTA X Windows Installer** from the Actions tab, then download the installer artifact. The resulting `Project GTA X Setup 0.9.2.exe` installs like a normal Windows app and creates desktop and Start Menu shortcuts. Players do not need Node.js.
+This source project does not include a compiled installer. The easiest route is to use the included GitHub Actions Windows build. Follow [GET_INSTALLER.md](GET_INSTALLER.md): open the existing GitHub repository, run **Build Project GTA X Windows Installer** from the Actions tab, then download the installer artifact. The resulting `Project GTA X Setup 0.9.4.exe` installs like a normal Windows app and creates desktop and Start Menu shortcuts. Players do not need Node.js.
 
 For developers building directly on Windows, run `npm install` and then `npm run dist:win`; the `.exe` is written to `release/`.
 
@@ -122,4 +122,4 @@ Open **Settings** from the title screen or pause menu for display, graphics, FPS
 
 
 ## Final build notes
-See [FINAL_BUILD_NOTES.md](FINAL_BUILD_NOTES.md) for the Windows first-run steps, installer build instructions, multiplayer hosting requirements, update publishing steps, and exact verification status for v0.9.3.
+See [FINAL_BUILD_NOTES.md](FINAL_BUILD_NOTES.md) for the Windows first-run steps, installer build instructions, multiplayer hosting requirements, update publishing steps, and exact verification status for v0.9.4.
