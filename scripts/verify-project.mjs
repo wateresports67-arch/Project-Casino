@@ -25,6 +25,7 @@ if (!html.includes('GTA X Roleplay logo') || !html.includes('mir-s3-cdn-cf.behan
 if (/casinoCredits|blackjackState|slots-spin|data-roulette-bet/.test(main + html)) errors.push('Legacy credit-based chance-game logic or controls remain.');
 if (!main.includes('function updateVehicleDriving') || !main.includes('function enterDrivableVehicle')) errors.push('Drivable vehicle controls are missing.');
 if (!main.includes('function startCityDeliveryMission') || !main.includes('function updateCityMission')) errors.push('City delivery objective logic is missing.');
+if (!main.includes('function createTrafficCar') || !main.includes('function updateCityTraffic')) errors.push('City traffic simulation is missing.');
 for (const match of main.matchAll(/document\.querySelector\(['"]#([^'"]+)['"]\)/g)) {
   if (!idSet.has(match[1])) errors.push(`src/main.js queries missing #${match[1]}.`);
 }

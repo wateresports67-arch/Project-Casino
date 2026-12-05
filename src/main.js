@@ -1270,6 +1270,53 @@ const vehicleForward = new THREE.Vector3();
 const vehicleNextPosition = new THREE.Vector3();
 const vehicleExitOffset = new THREE.Vector3();
 
+// Light boulevard traffic. Vehicles reuse the sedan's geometry/materials to keep
+// the moving city cars inexpensive; only their body paint is unique.
+function createTrafficCar(x, z, heading, speed, color, direction) {
+  const group = drivableVehicleGroup.clone(true);
+  group.position.set(x, 0, z);
+  group.rotation.y = heading;
+  group.scale.setScalar(0.82);
+  group.traverse(object => {
+    if (!object.isMesh) return;
+    object.castShadow = false;
+    object.receiveShadow = false;
+    if (object.material === vehiclePaint) {
+      object.material = vehiclePaint.clone();
+      object.material.color.setHex(color);
+    }
+  });
+  scene.add(group);
+  const wheels = group.children.filter(child => child.isGroup);
+  return { group, wheels, speed, direction, zLane: z, minX: -104, maxX: 104 };
+}
+const cityTraffic = [
+  createTrafficCar(-88, 48.5, -Math.PI / 2, 8.8, 0x9b4036, 1),
+  createTrafficCar(88, 58, Math.PI / 2, 8.0, 0xd0d0c8, -1),
+  createTrafficCar(-28, 48.5, -Math.PI / 2, 7.4, 0x343e4a, 1)
+];
+function updateCityTraffic(dt) {
+  for (const trafficCar of cityTraffic) {
+    const nextX = trafficCar.group.position.x + trafficCar.speed * trafficCar.direction * dt;
+    const wraps = trafficCar.direction > 0 ? nextX > trafficCar.maxX : nextX < trafficCar.minX;
+    if (wraps) {
+      trafficCar.group.position.x = trafficCar.direction > 0 ? trafficCar.minX : trafficCar.maxX;
+    } else {
+      const nearPlayerCar = Math.hypot(nextX - vehicle.group.position.x, trafficCar.zLane - vehicle.group.position.z) < 5.2;
+      const nearPlayer = !vehicle.occupied && Math.hypot(nextX - player.position.x, trafficCar.zLane - player.position.z) < 3.8;
+      const nearPedestrian = ambientActors.some(actor =>
+        Math.hypot(nextX - actor.group.position.x, trafficCar.zLane - actor.group.position.z) < 2.8
+      );
+      const nearOtherTraffic = cityTraffic.some(other => other !== trafficCar
+        && Math.hypot(nextX - other.group.position.x, trafficCar.zLane - other.zLane) < 5.2);
+      if (!nearPlayerCar && !nearPlayer && !nearPedestrian && !nearOtherTraffic) {
+        trafficCar.group.position.x = nextX;
+      }
+    }
+    for (const wheel of trafficCar.wheels) wheel.rotation.x += trafficCar.speed * dt / 0.39;
+  }
+}
+
 const cityMissionWaypoint = new THREE.Group();
 const missionGlow = new THREE.MeshStandardMaterial({color:0x45b5e9,emissive:0x187aa7,emissiveIntensity:1.5,transparent:true,opacity:0.9,roughness:0.3,metalness:0.2});
 const missionCore = new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.18,3.5,10), missionGlow);
@@ -2478,6 +2525,7 @@ function animate(timestamp = 0) {
   updateAvatar(dt);
   updateCameraRig(dt);
   updateAmbientActors(dt);
+  updateCityTraffic(dt);
   updateNpcInteraction();
   updateCityMission(dt);
   updateAmbientNpcChatter();
