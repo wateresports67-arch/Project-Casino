@@ -1490,7 +1490,7 @@ function updateEnvironment(dt) {
   cityWindowLit.emissiveIntensity = 0.16 + (1 - daylight) * 0.48;
   lampGlow.emissiveIntensity = 0.62 + (1 - daylight) * 1.05;
   vehicleLamp.emissiveIntensity = (0.35 + (1 - daylight) * 2.15) * Math.max(0.28, 1 - vehicle.damage * 0.006);
-  vehicleTailLamp.emissiveIntensity = 0.45 + (1 - daylight) * 1.10 + (vehicle.braking ? 0.85 : 0);
+  vehicleTailLamp.emissiveIntensity = 0.45 + (1 - daylight) * 1.10 + (vehicle.braking || vehicle.handbrake ? 0.85 : 0);
 }
 const swayingTreeCrowns = [];
 for (const side of [-1, 1]) {
@@ -1960,7 +1960,8 @@ const vehicle = {
   speed: 0, lateralSpeed: 0, heading: 0, steering: 0, suspensionPhase: 0,
   bodyPitch: 0, bodyRoll: 0,
   damage: THREE.MathUtils.clamp(Number(localStorage.getItem('projectGtaXVehicleDamage')) || 0, 0, 100),
-  hitCooldown: 0, impactShake: 0, braking: false,
+  hitCooldown: 0, impactShake: 0, braking: false, handbrake: false,
+  rpm: 850, gear: 'N', skidTimer: 0,
   maxForwardSpeed: 44, maxReverseSpeed: 10
 };
 function updateVehicleDamageVisuals() {
@@ -2003,6 +2004,46 @@ function repairPlayerVehicle() {
   vehicle.damage = 0; vehicle.speed = 0; vehicle.lateralSpeed = 0; vehicle.hitCooldown = 0;
   try { localStorage.setItem('projectGtaXVehicleDamage', '0'); } catch { /* local saves may be unavailable */ }
   updateVehicleDamageVisuals(); syncVehicleConditionUI(); return true;
+}
+
+// A circular instanced buffer stores tyre marks without allocating a mesh per skid.
+const vehicleSkidCapacity = 720;
+const vehicleSkidMaterial = new THREE.MeshBasicMaterial({
+  color: 0x171b1d, transparent: true, opacity: 0.42, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1
+});
+const vehicleSkidMesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.18, 0.78), vehicleSkidMaterial, vehicleSkidCapacity);
+vehicleSkidMesh.count = 0;
+vehicleSkidMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+vehicleSkidMesh.frustumCulled = false;
+scene.add(vehicleSkidMesh);
+let vehicleSkidWriteIndex = 0;
+let vehicleSkidFilled = 0;
+const vehicleSkidOffset = new THREE.Vector3();
+const vehicleSkidPosition = new THREE.Vector3();
+const vehicleSkidScale = new THREE.Vector3(1, 1, 1);
+const vehicleSkidQuaternion = new THREE.Quaternion();
+const vehicleSkidEuler = new THREE.Euler(-Math.PI / 2, 0, 0);
+const vehicleSkidMatrix = new THREE.Matrix4();
+function stampVehicleSkids(dt) {
+  vehicle.skidTimer = Math.max(0, vehicle.skidTimer - dt);
+  const speed = Math.abs(vehicle.speed);
+  const isSliding = vehicle.occupied && player.position.z >= 29.6 && speed > 7.5 &&
+    (Math.abs(vehicle.lateralSpeed) > 1.0 || vehicle.handbrake || (vehicle.braking && speed > 14));
+  if (!isSliding || vehicle.skidTimer > 0) return;
+  vehicle.skidTimer = 0.075;
+  vehicleSkidEuler.y = vehicle.heading;
+  vehicleSkidQuaternion.setFromEuler(vehicleSkidEuler);
+  for (const side of [-1, 1]) {
+    vehicleSkidOffset.set(side * 1.01, 0, 1.48).applyAxisAngle(worldUp, vehicle.heading);
+    vehicleSkidPosition.copy(vehicle.group.position).add(vehicleSkidOffset);
+    vehicleSkidPosition.y = 0.044;
+    vehicleSkidMatrix.compose(vehicleSkidPosition, vehicleSkidQuaternion, vehicleSkidScale);
+    vehicleSkidMesh.setMatrixAt(vehicleSkidWriteIndex, vehicleSkidMatrix);
+    vehicleSkidWriteIndex = (vehicleSkidWriteIndex + 1) % vehicleSkidCapacity;
+    vehicleSkidFilled = Math.min(vehicleSkidCapacity, vehicleSkidFilled + 1);
+  }
+  vehicleSkidMesh.count = vehicleSkidFilled;
+  vehicleSkidMesh.instanceMatrix.needsUpdate = true;
 }
 const vehicleForward = new THREE.Vector3();
 const vehicleRight = new THREE.Vector3();
@@ -2373,10 +2414,14 @@ function updateVehicleDriving(dt, pad, leftX, leftY) {
     Number(isActionDown('right')) - Number(isActionDown('left')) + leftX, -1, 1
   );
   const braking = isActionDown('jump') || controllerBrake > 0.35;
+  const handbrake = isActionDown('sprint');
   vehicle.braking = braking;
+  vehicle.handbrake = handbrake;
   const engineHealth = Math.max(0.48, 1 - Math.max(0, vehicle.damage - 22) * 0.006);
   const tireHealth = Math.max(0.58, 1 - vehicle.damage * 0.0038);
-  if (braking) {
+  if (handbrake) {
+    vehicle.speed = THREE.MathUtils.damp(vehicle.speed, 0, 4.0, dt);
+  } else if (braking) {
     vehicle.speed = THREE.MathUtils.damp(vehicle.speed, 0, 15, dt);
   } else if (throttle > 0.05) {
     if (vehicle.speed < -0.35) vehicle.speed = THREE.MathUtils.damp(vehicle.speed, 0, 10, dt);
@@ -2398,8 +2443,8 @@ function updateVehicleDriving(dt, pad, leftX, leftY) {
 
   // A lightweight tire model: steering creates lateral slip, while tire grip
   // progressively settles the chassis back toward the direction of travel.
-  const desiredLateralSpeed = -vehicle.steering * Math.abs(vehicle.speed) * 0.19;
-  const tireGrip = (braking ? 7.5 : 3.9 + speedRatio * 1.4) * tireHealth;
+  const desiredLateralSpeed = -vehicle.steering * Math.abs(vehicle.speed) * (handbrake ? 0.52 : 0.19);
+  const tireGrip = (handbrake ? 1.35 : braking ? 7.5 : 3.9 + speedRatio * 1.4) * tireHealth;
   vehicle.lateralSpeed = THREE.MathUtils.damp(vehicle.lateralSpeed, desiredLateralSpeed, tireGrip, dt);
   vehicleForward.set(0, 0, -1).applyAxisAngle(worldUp, vehicle.heading);
   vehicleRight.set(1, 0, 0).applyAxisAngle(worldUp, vehicle.heading);
@@ -2454,6 +2499,7 @@ function updateVehicleDriving(dt, pad, leftX, leftY) {
     wheel.rotation.y = wheel.userData.steerable ? -vehicle.steering * 0.34 : 0;
     wheel.position.y = 0.41 + Math.sin(vehicle.suspensionPhase + i * Math.PI) * 0.022 * speedRatio;
   }
+  stampVehicleSkids(dt);
 
   player.position.copy(vehicle.group.position);
   player.position.y = 0;
@@ -2461,7 +2507,18 @@ function updateVehicleDriving(dt, pad, leftX, leftY) {
   player.grounded = true;
   actualMoveSpeed = Math.hypot(vehicle.speed, vehicle.lateralSpeed);
   if (vehicleSpeedValue) vehicleSpeedValue.textContent = String(Math.round(actualMoveSpeed * 2.23694));
-  if (vehicleGearValue) vehicleGearValue.textContent = vehicle.speed > 0.25 ? 'D' : vehicle.speed < -0.25 ? 'R' : 'N';
+  const speedMagnitude = Math.abs(vehicle.speed);
+  vehicle.gear = vehicle.speed < -0.35 ? 'R' : speedMagnitude < 0.45 ? 'N' :
+    String(Math.min(7, Math.max(1, Math.floor(speedMagnitude / (vehicle.maxForwardSpeed / 7)) + 1)));
+  const rpmTarget = vehicle.gear === 'N' ? 850 + Math.abs(throttle) * 1900 :
+    Math.min(8700, 900 + (speedMagnitude / (vehicle.maxForwardSpeed / 7)) * 950 + Math.abs(throttle) * 2200);
+  vehicle.rpm = THREE.MathUtils.damp(vehicle.rpm, rpmTarget, handbrake ? 9 : 6.5, dt);
+  if (vehicleGearValue) vehicleGearValue.textContent = vehicle.gear;
+  if (vehicleRpmValue) vehicleRpmValue.textContent = String(Math.round(vehicle.rpm / 100) * 100);
+  if (vehicleRpmFill) {
+    vehicleRpmFill.style.width = Math.min(100, vehicle.rpm / 9000 * 100) + '%';
+    vehicleRpmFill.dataset.rpm = vehicle.rpm > 7200 ? 'high' : vehicle.rpm > 5400 ? 'medium' : 'normal';
+  }
   isMoving = actualMoveSpeed > 0.2;
   isSprinting = false;
   avatar.visible = false;
@@ -2965,6 +3022,8 @@ const vehicleSpeedValue = document.querySelector('#vehicle-speed-value');
 const vehicleGearValue = document.querySelector('#vehicle-gear-value');
 const vehicleConditionValue = document.querySelector('#vehicle-condition-value');
 const vehicleConditionFill = document.querySelector('#vehicle-condition-fill');
+const vehicleRpmValue = document.querySelector('#vehicle-rpm-value');
+const vehicleRpmFill = document.querySelector('#vehicle-rpm-fill');
 function syncVehicleConditionUI() {
   const condition = Math.round(100 - vehicle.damage);
   if (vehicleConditionValue) vehicleConditionValue.textContent = condition + '%';

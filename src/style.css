@@ -1145,3 +1145,13 @@ h2 { font-size: 54px; }
 .vehicle-condition-track i[data-condition="medium"] { background:#d6ad68; }
 .vehicle-condition-track i[data-condition="low"] { background:#bb6155; }
 @media(max-width:760px) { .vehicle-speedometer { min-width:150px; } }
+
+/* 0.10.9 RPM tachometer and handbrake/skid polish. */
+.vehicle-rpm { display:flex; flex:1 0 100%; flex-direction:column; gap:4px; padding-top:6px; border-top:1px solid rgba(255,255,255,.10); }
+.vehicle-rpm > div:first-child { display:flex; align-items:center; justify-content:space-between; }
+.vehicle-rpm small { color:rgba(238,238,231,.46); font-size:7px; font-weight:800; letter-spacing:.16em; }
+.vehicle-rpm strong { color:#e8e6dc; font:700 9px 'DM Sans',sans-serif; font-variant-numeric:tabular-nums; }
+.vehicle-rpm-track { height:3px; overflow:hidden; background:rgba(255,255,255,.12); border-radius:3px; }
+.vehicle-rpm-track i { display:block; height:100%; width:10%; background:#a9b7c2; transition:width 90ms linear,background 130ms ease; }
+.vehicle-rpm-track i[data-rpm="medium"] { background:#d3ad69; }
+.vehicle-rpm-track i[data-rpm="high"] { background:#bd6256; }

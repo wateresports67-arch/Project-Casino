@@ -1,3 +1,10 @@
+## 0.10.9 — Driving feel, tachometer, and tyre feedback
+
+- Added instanced tyre skid marks when braking hard or sliding; old marks cycle through a fixed-size buffer for predictable performance.
+- Added a handbrake on **Shift** with reduced rear grip and a controllable drift response.
+- Added live engine RPM and a seven-speed automatic gearbox readout alongside the speedometer and body-condition meter.
+- Updated brake-light response and vehicle control hints.
+
 ## 0.10.8 — Detailed cars and crash response
 
 - Added car-to-obstacle and car-to-traffic impact response, vehicle-only body damage, handling wear, visible scrape panels, and subtle camera feedback.
