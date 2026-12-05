@@ -2,14 +2,19 @@
 
 A downloadable Windows desktop **third-person open-world city roleplay game** built with Electron and Three.js. It uses original fictional city scenery and character assets, with a luxury resort as one location inside the wider city.
 
-## Current features (v0.9.4)
+## Current features (v0.10.0)
 
 - Third-person over-the-shoulder camera by default; press **V** to toggle first person
 - Drivable city sedan: approach and press **E** to enter or exit; use **W/S** to drive/reverse, **A/D** to steer, and **Space** to brake; a compact live MPH/gear display appears while driving
 - Remappable keyboard actions for movement, sprint, jump, camera switching, and pause
 - Controller movement and right-stick camera look, with remappable action buttons and adjustable stick deadzone
 - Camera-relative movement, mouse look, remappable keyboard defaults (WASD, Shift, Space, V, Esc), and mouse-wheel camera zoom
-- Camera smoothing, zoom, and obstruction checks
+- Camera spring follow, zoom, and three-probe obstruction checks
+- Fixed-step movement/traffic/ambient simulation substeps to reduce frame-rate-dependent physics
+- Buffered jumping, coyote-time forgiveness, stronger gravity response, and smoother acceleration/deceleration
+- Blended procedural joint motion for smoother idle/walk/run/jump transitions
+- Lightweight tire-slip and traction response, speed-sensitive steering, braking grip, suspension travel, and chassis roll
+- Smooth 15-minute day/night lighting cycle with animated sun direction, sky/fog color, hemisphere fill, and night emissive lighting
 - Joe Frumple: original articulated 3D character in a fitted dark suit, white shirt, dark tie, and dress shoes
   - Built from locally generated 3D geometry; not a 2D sprite and does not require external model downloads
 - Coordinated idle, walk, sprint, and jump animations with moving shoulders, elbows, hips, knees, ankles, hands, torso, and head

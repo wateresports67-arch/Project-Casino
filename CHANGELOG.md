@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.10.0 — Gameplay and rendering foundation overhaul
+
+- Added fixed-step simulation substeps for player, traffic, ambient actors, and mission movement.
+- Improved player acceleration/deceleration, jump buffering, coyote-time forgiveness, gravity, and landing response.
+- Smoothed articulated character joint transitions for less abrupt idle/walk/run/jump changes.
+- Reworked the sedan's steering response, lateral tire slip, traction recovery, braking grip, suspension travel, and chassis roll.
+- Added a smooth day/night cycle with moving directional sunlight, changing sky and fog colors, hemisphere fill, and night emissive lighting.
+- Improved shadow camera depth range and bias settings, plus adjusted indoor floor and vehicle material response.
+- This is a systems foundation pass. The project still uses its original procedural player and vehicle meshes; licensed production character/vehicle assets, skeletal animation clips, full rigid-body physics, and a substantially larger authored world remain separate work.
+
+# Changelog
+
 ## 0.9.4 — City traffic and performance refinement
 - Increased moving boulevard traffic from three to six original vehicles, reusing the existing sedan geometry and materials.
 - Added two more animated pedestrians on the Northside sidewalks, bringing the city pedestrian population to six.

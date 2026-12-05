@@ -14,7 +14,7 @@ const main = read('src/main.js');
 const css = read('src/style.css');
 
 if (pkg.name !== 'project-gta-x') errors.push('package.json name must be project-gta-x.');
-if (pkg.version !== '0.9.4') errors.push(`Expected package version 0.9.4, found ${pkg.version}.`);
+if (pkg.version !== '0.10.0') errors.push(`Expected package version 0.10.0, found ${pkg.version}.`);
 if (pkg.main !== 'electron/main.cjs') errors.push('Electron entry point is missing or incorrect.');
 
 const ids = [...html.matchAll(/\bid=["']([^"']+)["']/g)].map(match => match[1]);

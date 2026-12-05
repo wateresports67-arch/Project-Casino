@@ -268,30 +268,39 @@ export function animateJoeFrumple(character, state = {}) {
   const breathing = Math.sin((Number(state.time) || 0) * 1.55) * 0.012;
   const bodyLean = sprinting && moving ? 0.085 : moving ? 0.025 : 0;
 
-  rig.body.position.y = breathing - air * 0.015;
-  rig.body.rotation.x = -bodyLean + air * 0.06 + (grounded ? 0 : Math.max(0, -verticalVelocity) * 0.004);
-  rig.body.rotation.z = moving ? Math.sin(phase * 2) * 0.022 : Math.sin((Number(state.time) || 0) * 0.8) * 0.008;
-  rig.head.rotation.x = bodyLean * 0.28 + Math.sin((Number(state.time) || 0) * 1.2) * 0.012;
-  rig.head.rotation.z = Math.sin((Number(state.time) || 0) * 0.72) * 0.01;
+  const bodyY = breathing - air * 0.015 - Number(state.landingImpact || 0) * 0.035;
+  const bodyPitch = -bodyLean + air * 0.06 + (grounded ? 0 : Math.max(0, -verticalVelocity) * 0.004);
+  const bodyRoll = moving ? Math.sin(phase * 2) * 0.022 : Math.sin((Number(state.time) || 0) * 0.8) * 0.008;
+  rig.body.position.y = THREE.MathUtils.damp(rig.body.position.y, bodyY, 15, dt);
+  rig.body.rotation.x = THREE.MathUtils.damp(rig.body.rotation.x, bodyPitch, 13, dt);
+  rig.body.rotation.z = THREE.MathUtils.damp(rig.body.rotation.z, bodyRoll, 12, dt);
+  rig.head.rotation.x = THREE.MathUtils.damp(rig.head.rotation.x, bodyLean * 0.28 + Math.sin((Number(state.time) || 0) * 1.2) * 0.012, 10, dt);
+  rig.head.rotation.z = THREE.MathUtils.damp(rig.head.rotation.z, Math.sin((Number(state.time) || 0) * 0.72) * 0.01, 10, dt);
 
   rig.legs.forEach((leg, index) => {
     const sign = index === 0 ? 1 : -1;
     const swing = stride * sign;
     const thigh = swing * strideAmount - air * 0.34;
     const kneeBend = Math.max(0, -swing) * (sprinting ? 0.98 : 0.62) + air * 0.68 + landingFlex * 0.12;
-    leg.hip.rotation.x = thigh;
-    leg.hip.rotation.z = Math.sin(phase + index * Math.PI) * (moving ? 0.018 : 0.004) * sign;
-    leg.knee.rotation.x = kneeBend;
-    leg.ankle.rotation.x = -kneeBend * 0.48 - thigh * 0.18;
+    const hipRoll = Math.sin(phase + index * Math.PI) * (moving ? 0.018 : 0.004) * sign;
+    const ankleRoll = -kneeBend * 0.48 - thigh * 0.18;
+    leg.hip.rotation.x = THREE.MathUtils.damp(leg.hip.rotation.x, thigh, 16, dt);
+    leg.hip.rotation.z = THREE.MathUtils.damp(leg.hip.rotation.z, hipRoll, 14, dt);
+    leg.knee.rotation.x = THREE.MathUtils.damp(leg.knee.rotation.x, kneeBend, 17, dt);
+    leg.ankle.rotation.x = THREE.MathUtils.damp(leg.ankle.rotation.x, ankleRoll, 18, dt);
   });
 
   rig.arms.forEach((arm, index) => {
     const sign = index === 0 ? 1 : -1;
     const swing = stride * sign;
-    arm.shoulder.rotation.x = -swing * (sprinting ? 0.72 : 0.52) + air * 0.18;
-    arm.shoulder.rotation.z = sign * (0.035 + (moving ? Math.abs(swing) * 0.025 : 0));
-    arm.elbow.rotation.x = moving ? (sprinting ? 0.62 : 0.26) + Math.max(0, swing) * 0.12 : 0.12;
-    arm.hand.rotation.z = sign * (moving ? 0.08 : 0.025);
+    const shoulderPitch = -swing * (sprinting ? 0.72 : 0.52) + air * 0.18;
+    const shoulderRoll = sign * (0.035 + (moving ? Math.abs(swing) * 0.025 : 0));
+    const elbowBend = moving ? (sprinting ? 0.62 : 0.26) + Math.max(0, swing) * 0.12 : 0.12;
+    const handRoll = sign * (moving ? 0.08 : 0.025);
+    arm.shoulder.rotation.x = THREE.MathUtils.damp(arm.shoulder.rotation.x, shoulderPitch, 16, dt);
+    arm.shoulder.rotation.z = THREE.MathUtils.damp(arm.shoulder.rotation.z, shoulderRoll, 14, dt);
+    arm.elbow.rotation.x = THREE.MathUtils.damp(arm.elbow.rotation.x, elbowBend, 17, dt);
+    arm.hand.rotation.z = THREE.MathUtils.damp(arm.hand.rotation.z, handRoll, 18, dt);
   });
 
   if (rig.lastState !== (air ? 'jump' : sprinting && moving ? 'run' : moving ? 'walk' : 'idle')) {

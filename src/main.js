@@ -268,7 +268,11 @@ mainLight.shadow.camera.left = -55;
 mainLight.shadow.camera.right = 55;
 mainLight.shadow.camera.top = 48;
 mainLight.shadow.camera.bottom = -48;
+mainLight.shadow.camera.near = 0.5;
+mainLight.shadow.camera.far = 220;
+mainLight.shadow.normalBias = 0.025;
 mainLight.shadow.bias = -0.00012;
+mainLight.shadow.radius = 3;
 scene.add(mainLight);
 
 function addLight(color, intensity, position, distance = 20, angle = Math.PI * 0.34) {
@@ -419,7 +423,7 @@ function addFloorTexture() {
   return texture;
 }
 
-const floorMat = new THREE.MeshStandardMaterial({ map: addFloorTexture(), roughness: 0.25, metalness: 0.14 });
+const floorMat = new THREE.MeshStandardMaterial({ map: addFloorTexture(), roughness: 0.78, metalness: 0.035 });
 const floor = new THREE.Mesh(new THREE.PlaneGeometry(72, 56), floorMat);
 floor.rotation.x = -Math.PI / 2;
 floor.position.y = 0;
@@ -1319,6 +1323,35 @@ const treeTrunkMat = new THREE.MeshStandardMaterial({ color: 0x594331, roughness
 const treeLeafMat = new THREE.MeshStandardMaterial({ color: 0x315d48, roughness: 0.96 });
 const lampMat = new THREE.MeshStandardMaterial({ color: 0x252b31, metalness: 0.62, roughness: 0.38 });
 const lampGlow = new THREE.MeshStandardMaterial({ color: 0xffe0a2, emissive: 0xffc46c, emissiveIntensity: 1.4 });
+
+const environmentCycle = { timeOfDay: 0.42, secondsPerDay: 900 };
+const environmentColors = {
+  nightSky: new THREE.Color(0x111a2b),
+  daySky: new THREE.Color(0x9eb8ca),
+  nightHorizon: new THREE.Color(0x182333),
+  dayHorizon: new THREE.Color(0x9eb6c5),
+  nightSun: new THREE.Color(0x8b9dbb),
+  daySun: new THREE.Color(0xffe4bd),
+  nightHemisphere: new THREE.Color(0x53647e),
+  dayHemisphere: new THREE.Color(0xc8dcff),
+  nightGround: new THREE.Color(0x10151d),
+  dayGround: new THREE.Color(0x6d756b)
+};
+function updateEnvironment(dt) {
+  environmentCycle.timeOfDay = (environmentCycle.timeOfDay + dt / environmentCycle.secondsPerDay) % 1;
+  const angle = (environmentCycle.timeOfDay - 0.25) * Math.PI * 2;
+  const daylight = THREE.MathUtils.clamp(Math.sin(angle) * 1.15 + 0.05, 0, 1);
+  scene.background.copy(environmentColors.nightSky).lerp(environmentColors.daySky, daylight);
+  scene.fog.color.copy(environmentColors.nightHorizon).lerp(environmentColors.dayHorizon, daylight);
+  mainLight.color.copy(environmentColors.nightSun).lerp(environmentColors.daySun, daylight);
+  mainLight.intensity = 0.12 + daylight * 2.05;
+  mainLight.position.set(Math.cos(angle) * 105, Math.max(4, Math.sin(angle) * 105), Math.sin(angle) * 38);
+  hemi.color.copy(environmentColors.nightHemisphere).lerp(environmentColors.dayHemisphere, daylight);
+  hemi.groundColor.copy(environmentColors.nightGround).lerp(environmentColors.dayGround, daylight);
+  hemi.intensity = 0.34 + daylight * 0.92;
+  cityWindowLit.emissiveIntensity = 0.16 + (1 - daylight) * 0.48;
+  lampGlow.emissiveIntensity = 0.62 + (1 - daylight) * 1.05;
+}
 for (const side of [-1, 1]) {
   for (let z = 38; z <= 395; z += 18) {
     const x = side * 18;
@@ -1355,7 +1388,7 @@ for (let i = 0; i < 8; i++) {
 // ORIGINAL DRIVABLE CITY SEDAN
 // Lightweight locally-built vehicle: no external meshes or high-cost physics engine.
 const drivableVehicleGroup = new THREE.Group();
-const vehiclePaint = new THREE.MeshStandardMaterial({ color: 0x17648a, metalness: 0.72, roughness: 0.28 });
+const vehiclePaint = new THREE.MeshStandardMaterial({ color: 0x17648a, metalness: 0.62, roughness: 0.34, envMapIntensity: 0.8 });
 const vehicleDark = new THREE.MeshStandardMaterial({ color: 0x10161c, metalness: 0.28, roughness: 0.44 });
 const vehicleGlass = new THREE.MeshStandardMaterial({ color: 0x142d3b, metalness: 0.35, roughness: 0.16 });
 const vehicleRubber = new THREE.MeshStandardMaterial({ color: 0x090b0d, roughness: 0.96 });
@@ -1417,12 +1450,15 @@ const vehicle = {
   wheels: vehicleWheelPivots,
   occupied: false,
   speed: 0,
+  lateralSpeed: 0,
   heading: 0,
   steering: 0,
-  maxForwardSpeed: 22,
-  maxReverseSpeed: 7
+  suspensionPhase: 0,
+  maxForwardSpeed: 27,
+  maxReverseSpeed: 8
 };
 const vehicleForward = new THREE.Vector3();
+const vehicleRight = new THREE.Vector3();
 const vehicleNextPosition = new THREE.Vector3();
 const vehicleExitOffset = new THREE.Vector3();
 
@@ -1561,7 +1597,10 @@ const player = {
   verticalVelocity: 0,
   grounded: true,
   walkSpeed: 4.35,
-  sprintSpeed: 7.4
+  sprintSpeed: 7.4,
+  jumpBuffer: 0,
+  coyoteTime: 0,
+  landingImpact: 0
 };
 const velocity = new THREE.Vector3();
 const direction = new THREE.Vector3();
@@ -1569,6 +1608,7 @@ const forward = new THREE.Vector3();
 const right = new THREE.Vector3();
 const viewDirection = new THREE.Vector3();
 const cameraTarget = new THREE.Vector3();
+let cameraTargetInitialized = false;
 const cameraShoulderRight = new THREE.Vector3();
 const worldUp = new THREE.Vector3(0, 1, 0);
 const desiredCameraPosition = new THREE.Vector3();
@@ -1632,6 +1672,7 @@ function enterDrivableVehicle() {
   if (cameraMode !== 'thirdPerson') setCameraMode('thirdPerson');
   vehicle.occupied = true;
   vehicle.speed = 0;
+  vehicle.lateralSpeed = 0;
   vehicle.steering = 0;
   player.position.copy(vehicle.group.position);
   player.position.y = 0;
@@ -1647,6 +1688,7 @@ function exitDrivableVehicle() {
   if (!vehicle.occupied) return false;
   vehicle.occupied = false;
   vehicle.speed = 0;
+  vehicle.lateralSpeed = 0;
   vehicle.steering = 0;
   const offsets = [
     [1.55, 0, 0],
@@ -1684,45 +1726,69 @@ function updateVehicleDriving(dt, pad, leftX, leftY) {
   const steeringInput = THREE.MathUtils.clamp(
     Number(isActionDown('right')) - Number(isActionDown('left')) + leftX, -1, 1
   );
-  const braking = keys.has('Space') || controllerBrake > 0.35;
+  const braking = isActionDown('jump') || controllerBrake > 0.35;
   if (braking) {
-    vehicle.speed = THREE.MathUtils.damp(vehicle.speed, 0, 12, dt);
+    vehicle.speed = THREE.MathUtils.damp(vehicle.speed, 0, 15, dt);
   } else if (throttle > 0.05) {
-    if (vehicle.speed < -0.35) vehicle.speed = THREE.MathUtils.damp(vehicle.speed, 0, 9, dt);
-    else vehicle.speed = Math.min(vehicle.maxForwardSpeed, vehicle.speed + 13.5 * throttle * dt);
+    if (vehicle.speed < -0.35) vehicle.speed = THREE.MathUtils.damp(vehicle.speed, 0, 10, dt);
+    else vehicle.speed = Math.min(vehicle.maxForwardSpeed, vehicle.speed + 15.5 * throttle * dt);
   } else if (throttle < -0.05) {
-    if (vehicle.speed > 0.35) vehicle.speed = THREE.MathUtils.damp(vehicle.speed, 0, 9, dt);
-    else vehicle.speed = Math.max(-vehicle.maxReverseSpeed, vehicle.speed - 8.5 * Math.abs(throttle) * dt);
+    if (vehicle.speed > 0.35) vehicle.speed = THREE.MathUtils.damp(vehicle.speed, 0, 10, dt);
+    else vehicle.speed = Math.max(-vehicle.maxReverseSpeed, vehicle.speed - 9.2 * Math.abs(throttle) * dt);
   } else {
-    vehicle.speed = THREE.MathUtils.damp(vehicle.speed, 0, 0.72, dt);
+    vehicle.speed = THREE.MathUtils.damp(vehicle.speed, 0, 1.15, dt);
   }
-  vehicle.steering = THREE.MathUtils.damp(vehicle.steering, steeringInput, 8, dt);
+
+  vehicle.steering = THREE.MathUtils.damp(vehicle.steering, steeringInput, 5.8, dt);
   const speedRatio = Math.min(1, Math.abs(vehicle.speed) / vehicle.maxForwardSpeed);
-  if (Math.abs(vehicle.speed) > 0.35) {
-    vehicle.heading -= vehicle.steering * speedRatio * 1.6 * dt * Math.sign(vehicle.speed);
+  const directionSign = Math.sign(vehicle.speed || 1);
+  const turnRate = 0.28 + speedRatio * 1.75;
+  if (Math.abs(vehicle.speed) > 0.18) {
+    vehicle.heading -= vehicle.steering * turnRate * dt * directionSign;
   }
-  vehicle.group.rotation.y = vehicle.heading;
+
+  // A lightweight tire model: steering creates lateral slip, while tire grip
+  // progressively settles the chassis back toward the direction of travel.
+  const desiredLateralSpeed = -vehicle.steering * Math.abs(vehicle.speed) * 0.19;
+  const tireGrip = braking ? 7.5 : 3.9 + speedRatio * 1.4;
+  vehicle.lateralSpeed = THREE.MathUtils.damp(vehicle.lateralSpeed, desiredLateralSpeed, tireGrip, dt);
   vehicleForward.set(0, 0, -1).applyAxisAngle(worldUp, vehicle.heading);
-  vehicleNextPosition.copy(vehicle.group.position).addScaledVector(vehicleForward, vehicle.speed * dt);
+  vehicleRight.set(1, 0, 0).applyAxisAngle(worldUp, vehicle.heading);
+  vehicleNextPosition.copy(vehicle.group.position)
+    .addScaledVector(vehicleForward, vehicle.speed * dt)
+    .addScaledVector(vehicleRight, vehicle.lateralSpeed * dt);
+
   const pedestrianAhead = ambientActors.some(actor => {
     if (actor.stationary) return false;
-    return Math.hypot(actor.group.position.x - vehicleNextPosition.x, actor.group.position.z - vehicleNextPosition.z) < 1.45;
+    return Math.hypot(actor.group.position.x - vehicleNextPosition.x, actor.group.position.z - vehicleNextPosition.z) < 1.55;
   });
   if (!pedestrianAhead && !collidesAt(vehicleNextPosition.x, vehicleNextPosition.z, 1.18)) {
     vehicle.group.position.copy(vehicleNextPosition);
   } else {
-    vehicle.speed = THREE.MathUtils.damp(vehicle.speed, 0, 14, dt);
+    vehicle.speed = THREE.MathUtils.damp(vehicle.speed, 0, 16, dt);
+    vehicle.lateralSpeed = THREE.MathUtils.damp(vehicle.lateralSpeed, 0, 9, dt);
   }
-  vehicle.group.rotation.z = -vehicle.steering * speedRatio * 0.025;
-  for (const wheel of vehicle.wheels) {
+
+  // Small suspension travel and chassis roll communicate load transfer without
+  // adding a heavyweight physics dependency or unstable rigid-body simulation.
+  vehicle.suspensionPhase += dt * (5 + speedRatio * 8);
+  const suspension = Math.sin(vehicle.suspensionPhase) * 0.012 * speedRatio;
+  vehicle.group.position.y = suspension;
+  const slipRoll = THREE.MathUtils.clamp(vehicle.lateralSpeed * 0.008, -0.035, 0.035);
+  vehicle.group.rotation.y = vehicle.heading;
+  vehicle.group.rotation.z = -vehicle.steering * speedRatio * 0.035 - slipRoll;
+  for (let i = 0; i < vehicle.wheels.length; i += 1) {
+    const wheel = vehicle.wheels[i];
     wheel.rotation.x += vehicle.speed * dt / 0.39;
-    wheel.rotation.y = wheel.userData.steerable ? -vehicle.steering * 0.32 : 0;
+    wheel.rotation.y = wheel.userData.steerable ? -vehicle.steering * 0.34 : 0;
+    wheel.position.y = 0.41 + Math.sin(vehicle.suspensionPhase + i * Math.PI) * 0.012 * speedRatio;
   }
+
   player.position.copy(vehicle.group.position);
   player.position.y = 0;
   player.verticalVelocity = 0;
   player.grounded = true;
-  actualMoveSpeed = Math.abs(vehicle.speed);
+  actualMoveSpeed = Math.hypot(vehicle.speed, vehicle.lateralSpeed);
   if (vehicleSpeedValue) vehicleSpeedValue.textContent = String(Math.round(actualMoveSpeed * 2.23694));
   if (vehicleGearValue) vehicleGearValue.textContent = vehicle.speed > 0.25 ? 'D' : vehicle.speed < -0.25 ? 'R' : 'N';
   isMoving = actualMoveSpeed > 0.2;
@@ -1781,7 +1847,7 @@ function updateMovement(dt) {
   // Weighted acceleration and release: Joe takes a moment to build speed and
   // settles naturally instead of snapping to a stop like a grid-based character.
   // Direction changes use the acceleration response; no-input uses softer friction.
-  const acceleration = isMoving ? (sprinting ? 9.2 : 8.2) : 6.4;
+  const acceleration = isMoving ? (sprinting ? 11.2 : 9.4) : 8.6;
   velocity.x = THREE.MathUtils.damp(velocity.x, targetVelocityX, acceleration, dt);
   velocity.z = THREE.MathUtils.damp(velocity.z, targetVelocityZ, acceleration, dt);
 
@@ -1796,13 +1862,23 @@ function updateMovement(dt) {
   isMoving = actualMoveSpeed > 0.22;
   isSprinting = sprinting && isMoving;
 
-  if ((isActionDown('jump') || Boolean(pad?.buttons?.[getGamepadButton('jump')]?.pressed)) && player.grounded) {
-    player.verticalVelocity = 5.6;
+  const jumpPressed = isActionDown('jump') || Boolean(pad?.buttons?.[getGamepadButton('jump')]?.pressed);
+  player.jumpBuffer = jumpPressed ? 0.12 : Math.max(0, player.jumpBuffer - dt);
+  player.coyoteTime = player.grounded ? 0.11 : Math.max(0, player.coyoteTime - dt);
+  player.landingImpact = Math.max(0, player.landingImpact - dt * 3.8);
+  if (player.jumpBuffer > 0 && player.coyoteTime > 0) {
+    player.verticalVelocity = 6.25;
     player.grounded = false;
+    player.jumpBuffer = 0;
+    player.coyoteTime = 0;
   }
-  player.verticalVelocity -= 15.5 * dt;
+  const previousVerticalVelocity = player.verticalVelocity;
+  player.verticalVelocity -= 20.0 * dt;
   player.position.y += player.verticalVelocity * dt;
   if (player.position.y <= 0) {
+    if (!player.grounded && previousVerticalVelocity < -2.5) {
+      player.landingImpact = THREE.MathUtils.clamp(Math.abs(previousVerticalVelocity) / 18, 0, 1);
+    }
     player.position.y = 0;
     player.verticalVelocity = 0;
     player.grounded = true;
@@ -1829,7 +1905,8 @@ function updateAvatar(dt) {
     sprinting: isSprinting,
     grounded: player.grounded,
     verticalVelocity: player.verticalVelocity,
-    speedRatio: player.sprintSpeed > 0 ? actualMoveSpeed / player.sprintSpeed : 0.6
+    speedRatio: player.sprintSpeed > 0 ? actualMoveSpeed / player.sprintSpeed : 0.6,
+    landingImpact: player.landingImpact
   });
 }
 
@@ -2096,7 +2173,15 @@ function updateCameraRig(dt) {
     return;
   }
 
-  cameraTarget.set(player.position.x, player.position.y + (vehicle.occupied ? 1.12 : 1.38), player.position.z);
+  const focusHeight = vehicle.occupied ? 1.12 : 1.38;
+  if (!cameraTargetInitialized) {
+    cameraTarget.set(player.position.x, player.position.y + focusHeight, player.position.z);
+    cameraTargetInitialized = true;
+  } else {
+    cameraTarget.x = THREE.MathUtils.damp(cameraTarget.x, player.position.x, 17, dt);
+    cameraTarget.y = THREE.MathUtils.damp(cameraTarget.y, player.position.y + focusHeight, 17, dt);
+    cameraTarget.z = THREE.MathUtils.damp(cameraTarget.z, player.position.z, 17, dt);
+  }
   camera.getWorldDirection(viewDirection).normalize();
   cameraShoulderRight.crossVectors(viewDirection, worldUp).normalize();
   desiredCameraPosition.copy(cameraTarget)
@@ -2709,13 +2794,18 @@ function animate(timestamp = 0) {
   if (fpsLimit > 0 && timestamp - lastRenderAt < 1000 / fpsLimit) return;
   lastRenderAt = timestamp;
   const dt = Math.min(clock.getDelta(), 0.04);
-  updateMovement(dt);
+  const physicsSteps = Math.max(1, Math.ceil(dt / (1 / 60)));
+  const physicsDt = dt / physicsSteps;
+  for (let step = 0; step < physicsSteps; step += 1) {
+    updateMovement(physicsDt);
+    updateAmbientActors(physicsDt);
+    updateCityTraffic(physicsDt);
+    updateCityMission(physicsDt);
+  }
+  updateEnvironment(dt);
   updateAvatar(dt);
   updateCameraRig(dt);
-  updateAmbientActors(dt);
-  updateCityTraffic(dt);
   updateNpcInteraction();
-  updateCityMission(dt);
   updateAmbientNpcChatter();
   updateRemotePlayers(dt);
   sendNetworkState(dt);
