@@ -2,7 +2,7 @@
 
 A downloadable Windows desktop **third-person open-world city roleplay game** built with Electron and Three.js. It uses original fictional city scenery and character assets, with a luxury resort as one location inside the wider city.
 
-## Current features (v0.9.2)
+## Current features (v0.9.3)
 
 - Third-person over-the-shoulder camera by default; press **V** to toggle first person
 - Drivable city sedan: approach and press **E** to enter or exit; use **W/S** to drive/reverse, **A/D** to steer, and **Space** to brake; a compact live MPH/gear display appears while driving
@@ -14,7 +14,7 @@ A downloadable Windows desktop **third-person open-world city roleplay game** bu
   - Built from locally generated 3D geometry; not a 2D sprite and does not require external model downloads
 - Coordinated idle, walk, sprint, and jump animations with moving shoulders, elbows, hips, knees, ankles, hands, torso, and head
 - Online player avatars use the same Joe Frumple 3D model and animate walking, sprinting, and jumping from synchronized movement state
-- Indoor resort district, decorative table props, four static slot-machine cabinets, and a score-only arcade timing challenge
+- Indoor resort district, decorative table props, four arcade-style slot cabinets that open a score-only timing challenge with E (no wagers or payouts)
 - Grand atrium, skyline lounge, garden dining hall, gallery walk, and entrance hall
 - A populated casino floor with three staffed dealer stations and 12 seated table guests
 - Six additional walking guests/staff in the resort's public areas
@@ -122,4 +122,4 @@ Open **Settings** from the title screen or pause menu for display, graphics, FPS
 
 
 ## Final build notes
-See [FINAL_BUILD_NOTES.md](FINAL_BUILD_NOTES.md) for the Windows first-run steps, installer build instructions, multiplayer hosting requirements, update publishing steps, and exact verification status for v0.9.2.
+See [FINAL_BUILD_NOTES.md](FINAL_BUILD_NOTES.md) for the Windows first-run steps, installer build instructions, multiplayer hosting requirements, update publishing steps, and exact verification status for v0.9.3.
