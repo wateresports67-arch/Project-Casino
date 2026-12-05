@@ -1,3 +1,9 @@
+## 0.10.3 — Cinematic pause menu redesign
+
+- Replaced the heavy boxed pause layout with a translucent, blurred gameplay backdrop and restrained GTA-style horizontal navigation.
+- Made the city map the dominant view, with a compact location/session sidebar and lighter typography across the other pause pages.
+- Preserved map markers, online status, room actions, settings navigation, and all existing menu controls.
+
 ## 0.10.2 — Cinematic story loading
 
 - Added a 60-second story-mode loading presentation with five rotating user-supplied artwork references, progress animation, countdown, and rotating gameplay tips.

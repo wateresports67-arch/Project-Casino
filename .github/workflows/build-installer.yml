@@ -57,7 +57,7 @@ jobs:
       - name: Upload Windows installer
         uses: actions/upload-artifact@v7
         with:
-          name: Project-GTA-X-Windows-Installer-v0.10.2
+          name: Project-GTA-X-Windows-Installer-v0.10.3
           path: release/*.exe
           if-no-files-found: error
           retention-days: 14
