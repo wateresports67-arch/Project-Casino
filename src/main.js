@@ -1151,6 +1151,81 @@ for (let i = 0; i < 8; i++) {
   box(0.18, 0.22, 0.08, cityWindowLit, [x + 2.12, 0.83, z + 0.5], { castShadow: false });
 }
 
+
+// ORIGINAL DRIVABLE CITY SEDAN
+// Lightweight locally-built vehicle: no external meshes or high-cost physics engine.
+const drivableVehicleGroup = new THREE.Group();
+const vehiclePaint = new THREE.MeshStandardMaterial({ color: 0x17648a, metalness: 0.72, roughness: 0.28 });
+const vehicleDark = new THREE.MeshStandardMaterial({ color: 0x10161c, metalness: 0.28, roughness: 0.44 });
+const vehicleGlass = new THREE.MeshStandardMaterial({ color: 0x142d3b, metalness: 0.35, roughness: 0.16 });
+const vehicleRubber = new THREE.MeshStandardMaterial({ color: 0x090b0d, roughness: 0.96 });
+const vehicleAlloy = new THREE.MeshStandardMaterial({ color: 0x9ba7ad, metalness: 0.82, roughness: 0.24 });
+const vehicleLamp = new THREE.MeshStandardMaterial({ color: 0xfff3cf, emissive: 0xffd58a, emissiveIntensity: 1.25 });
+const vehicleTailLamp = new THREE.MeshStandardMaterial({ color: 0x8f1c1c, emissive: 0x8a1010, emissiveIntensity: 0.55 });
+function addVehiclePart(geometry, material, position, rotation = [0, 0, 0]) {
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.position.set(...position);
+  mesh.rotation.set(...rotation);
+  mesh.castShadow = false;
+  mesh.receiveShadow = false;
+  drivableVehicleGroup.add(mesh);
+  return mesh;
+}
+addVehiclePart(new THREE.BoxGeometry(2.02, 0.58, 4.65), vehiclePaint, [0, 0.68, 0]);
+addVehiclePart(new THREE.BoxGeometry(1.96, 0.32, 1.28), vehiclePaint, [0, 0.91, -1.58]);
+addVehiclePart(new THREE.BoxGeometry(1.94, 0.32, 0.92), vehiclePaint, [0, 0.91, 1.78]);
+addVehiclePart(new THREE.BoxGeometry(1.62, 0.74, 2.15), vehicleGlass, [0, 1.48, 0.12]);
+addVehiclePart(new THREE.BoxGeometry(1.72, 0.14, 2.22), vehiclePaint, [0, 1.91, 0.12]);
+addVehiclePart(new THREE.BoxGeometry(1.72, 0.11, 0.1), vehicleDark, [0, 1.16, -0.98]);
+addVehiclePart(new THREE.BoxGeometry(1.72, 0.11, 0.1), vehicleDark, [0, 1.16, 1.2]);
+// Side glass, door strips, mirrors, bumpers and front grille.
+for (const side of [-1, 1]) {
+  addVehiclePart(new THREE.BoxGeometry(0.055, 0.48, 1.54), vehicleGlass, [side * 0.83, 1.49, 0.08]);
+  addVehiclePart(new THREE.BoxGeometry(0.07, 0.11, 1.4), vehicleDark, [side * 1.02, 0.82, 0.1]);
+  addVehiclePart(new THREE.BoxGeometry(0.16, 0.12, 0.28), vehiclePaint, [side * 1.02, 1.42, -0.72]);
+  addVehiclePart(new THREE.BoxGeometry(0.16, 0.12, 0.28), vehicleDark, [side * 1.02, 1.42, -0.72]);
+}
+addVehiclePart(new THREE.BoxGeometry(1.75, 0.18, 0.18), vehicleDark, [0, 0.48, -2.33]);
+addVehiclePart(new THREE.BoxGeometry(1.75, 0.18, 0.18), vehicleDark, [0, 0.48, 2.33]);
+addVehiclePart(new THREE.BoxGeometry(0.72, 0.2, 0.06), vehicleDark, [0, 0.7, -2.36]);
+for (const side of [-1, 1]) {
+  addVehiclePart(new THREE.BoxGeometry(0.36, 0.16, 0.08), vehicleLamp, [side * 0.68, 0.86, -2.34]);
+  addVehiclePart(new THREE.BoxGeometry(0.34, 0.16, 0.08), vehicleTailLamp, [side * 0.69, 0.86, 2.34]);
+}
+const vehicleWheelPivots = [];
+for (const side of [-1, 1]) {
+  for (const z of [-1.48, 1.48]) {
+    const pivot = new THREE.Group();
+    pivot.position.set(side * 1.04, 0.41, z);
+    pivot.userData.steerable = z < 0;
+    const tire = new THREE.Mesh(new THREE.CylinderGeometry(0.39, 0.39, 0.28, 16), vehicleRubber);
+    tire.rotation.z = Math.PI / 2;
+    tire.castShadow = false;
+    pivot.add(tire);
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.3, 12), vehicleAlloy);
+    hub.rotation.z = Math.PI / 2;
+    hub.castShadow = false;
+    pivot.add(hub);
+    drivableVehicleGroup.add(pivot);
+    vehicleWheelPivots.push(pivot);
+  }
+}
+drivableVehicleGroup.position.set(8, 0, 70);
+scene.add(drivableVehicleGroup);
+const vehicle = {
+  group: drivableVehicleGroup,
+  wheels: vehicleWheelPivots,
+  occupied: false,
+  speed: 0,
+  heading: 0,
+  steering: 0,
+  maxForwardSpeed: 22,
+  maxReverseSpeed: 7
+};
+const vehicleForward = new THREE.Vector3();
+const vehicleNextPosition = new THREE.Vector3();
+const vehicleExitOffset = new THREE.Vector3();
+
 // Add collision boundaries at the perimeter; the open entry remains passable.
 colliders.push({ minX: -36, maxX: 36, minZ: -29, maxZ: -27.7 });
 colliders.push({ minX: -37, maxX: -35.4, minZ: -28, maxZ: 28 });
@@ -1242,7 +1317,7 @@ scene.add(avatar);
 function setCameraMode(mode) {
   cameraMode = mode;
   const thirdPerson = cameraMode === 'thirdPerson';
-  avatar.visible = thirdPerson;
+  avatar.visible = thirdPerson && !vehicle.occupied;
   hud.classList.toggle('third-person', thirdPerson);
   if (viewModeLabel) viewModeLabel.textContent = thirdPerson ? 'THIRD-PERSON VIEW' : 'FIRST-PERSON VIEW';
 }
@@ -1253,16 +1328,16 @@ function toggleCameraMode() {
 setCameraMode('thirdPerson');
 setMultiplayerStatus('Not connected · connect a server to invite friends.');
 
-function collidesAt(x, z) {
+function collidesAt(x, z, radius = player.radius) {
   // Keep the original resort interior enclosed, but let the player leave
   // through the front doors and explore the new outdoor city district.
   if (z < 29.6 && (x < -34.8 || x > 34.8 || z < -26.8 || z > 26.7)) {
     const inDoor = Math.abs(x) < 5.5 && z > 26.7 && z < 29.6;
     if (!inDoor) return true;
   }
-  if (z >= 29.6 && (x < -108 || x > 108 || z > 145)) return true;
+  if (z >= 29.6 && (x - radius < -108 || x + radius > 108 || z + radius > 145)) return true;
   for (const c of colliders) {
-    if (x + player.radius > c.minX && x - player.radius < c.maxX && z + player.radius > c.minZ && z - player.radius < c.maxZ) return true;
+    if (x + radius > c.minX && x - radius < c.maxX && z + radius > c.minZ && z - radius < c.maxZ) return true;
   }
   return false;
 }
@@ -1272,6 +1347,106 @@ function updateLocation() {
   const found = roomMarkers.find(r => p.x >= r.x1 && p.x <= r.x2 && p.z >= r.z1 && p.z <= r.z2);
   locationLabel.textContent = found ? found.name : 'THE PALACE GROUNDS';
   if (pauseScreen?.classList.contains('visible')) syncPauseMenu();
+}
+
+function isNearDrivableVehicle(maxDistance = 4.4) {
+  return !vehicle.occupied && Math.hypot(player.position.x - vehicle.group.position.x, player.position.z - vehicle.group.position.z) <= maxDistance;
+}
+function enterDrivableVehicle() {
+  if (vehicle.occupied || !isNearDrivableVehicle()) return false;
+  if (cameraMode !== 'thirdPerson') setCameraMode('thirdPerson');
+  vehicle.occupied = true;
+  vehicle.speed = 0;
+  vehicle.steering = 0;
+  player.position.copy(vehicle.group.position);
+  player.position.y = 0;
+  player.verticalVelocity = 0;
+  player.grounded = true;
+  velocity.set(0, 0, 0);
+  cameraDistance = 7.2;
+  avatar.visible = false;
+  npcInteractionHint?.classList.remove('visible');
+  return true;
+}
+function exitDrivableVehicle() {
+  if (!vehicle.occupied) return false;
+  vehicle.occupied = false;
+  vehicle.speed = 0;
+  vehicle.steering = 0;
+  const offsets = [
+    [1.55, 0, 0],
+    [-1.55, 0, 0],
+    [0, 0, 2.65]
+  ];
+  let exitPosition = null;
+  for (const offset of offsets) {
+    vehicleExitOffset.set(...offset).applyAxisAngle(worldUp, vehicle.heading);
+    const x = vehicle.group.position.x + vehicleExitOffset.x;
+    const z = vehicle.group.position.z + vehicleExitOffset.z;
+    if (!collidesAt(x, z, player.radius)) {
+      exitPosition = { x, z };
+      break;
+    }
+  }
+  if (!exitPosition) {
+    vehicleExitOffset.set(0, 0, 3.0).applyAxisAngle(worldUp, vehicle.heading);
+    exitPosition = { x: vehicle.group.position.x + vehicleExitOffset.x, z: vehicle.group.position.z + vehicleExitOffset.z };
+  }
+  player.position.set(exitPosition.x, 0, exitPosition.z);
+  player.verticalVelocity = 0;
+  player.grounded = true;
+  velocity.set(0, 0, 0);
+  cameraDistance = 5.2;
+  avatar.visible = cameraMode === 'thirdPerson';
+  return true;
+}
+function updateVehicleDriving(dt, pad, leftX, leftY) {
+  const keyboardThrottle = Number(isActionDown('forward')) - Number(isActionDown('backward'));
+  let throttle = THREE.MathUtils.clamp(keyboardThrottle - leftY, -1, 1);
+  const accelerator = Number(pad?.buttons?.[7]?.value) || 0;
+  const controllerBrake = Number(pad?.buttons?.[6]?.value) || 0;
+  if (accelerator > 0.15) throttle = Math.max(throttle, accelerator);
+  const steeringInput = THREE.MathUtils.clamp(
+    Number(isActionDown('right')) - Number(isActionDown('left')) + leftX, -1, 1
+  );
+  const braking = keys.has('Space') || controllerBrake > 0.35;
+  if (braking) {
+    vehicle.speed = THREE.MathUtils.damp(vehicle.speed, 0, 12, dt);
+  } else if (throttle > 0.05) {
+    if (vehicle.speed < -0.35) vehicle.speed = THREE.MathUtils.damp(vehicle.speed, 0, 9, dt);
+    else vehicle.speed = Math.min(vehicle.maxForwardSpeed, vehicle.speed + 13.5 * throttle * dt);
+  } else if (throttle < -0.05) {
+    if (vehicle.speed > 0.35) vehicle.speed = THREE.MathUtils.damp(vehicle.speed, 0, 9, dt);
+    else vehicle.speed = Math.max(-vehicle.maxReverseSpeed, vehicle.speed - 8.5 * Math.abs(throttle) * dt);
+  } else {
+    vehicle.speed = THREE.MathUtils.damp(vehicle.speed, 0, 0.72, dt);
+  }
+  vehicle.steering = THREE.MathUtils.damp(vehicle.steering, steeringInput, 8, dt);
+  const speedRatio = Math.min(1, Math.abs(vehicle.speed) / vehicle.maxForwardSpeed);
+  if (Math.abs(vehicle.speed) > 0.35) {
+    vehicle.heading -= vehicle.steering * speedRatio * 1.6 * dt * Math.sign(vehicle.speed);
+  }
+  vehicle.group.rotation.y = vehicle.heading;
+  vehicleForward.set(0, 0, -1).applyAxisAngle(worldUp, vehicle.heading);
+  vehicleNextPosition.copy(vehicle.group.position).addScaledVector(vehicleForward, vehicle.speed * dt);
+  if (!collidesAt(vehicleNextPosition.x, vehicleNextPosition.z, 1.18)) {
+    vehicle.group.position.copy(vehicleNextPosition);
+  } else {
+    vehicle.speed = THREE.MathUtils.damp(vehicle.speed, 0, 14, dt);
+  }
+  vehicle.group.rotation.z = -vehicle.steering * speedRatio * 0.025;
+  for (const wheel of vehicle.wheels) {
+    wheel.rotation.x += vehicle.speed * dt / 0.39;
+    wheel.rotation.y = wheel.userData.steerable ? -vehicle.steering * 0.32 : 0;
+  }
+  player.position.copy(vehicle.group.position);
+  player.position.y = 0;
+  player.verticalVelocity = 0;
+  player.grounded = true;
+  actualMoveSpeed = Math.abs(vehicle.speed);
+  isMoving = actualMoveSpeed > 0.2;
+  isSprinting = false;
+  avatar.visible = false;
 }
 
 function updateMovement(dt) {
@@ -1296,6 +1471,10 @@ function updateMovement(dt) {
   }
   const leftX = axisWithDeadzone(pad?.axes?.[0]);
   const leftY = axisWithDeadzone(pad?.axes?.[1]);
+  if (vehicle.occupied) {
+    updateVehicleDriving(dt, pad, leftX, leftY);
+    return;
+  }
   const controllerSprinting = Boolean(pad?.buttons?.[getGamepadButton('sprint')]?.pressed);
   const sprinting = isActionDown('sprint') || controllerSprinting;
   const speed = sprinting ? player.sprintSpeed : player.walkSpeed;
@@ -1359,6 +1538,8 @@ function updateMovement(dt) {
 }
 
 function updateAvatar(dt) {
+  if (vehicle.occupied) { avatar.visible = false; return; }
+  avatar.visible = cameraMode === 'thirdPerson';
   avatar.position.set(player.position.x, player.position.y, player.position.z);
   animateJoeFrumple(joeCharacter, {
     dt,
@@ -1630,11 +1811,11 @@ window.addEventListener('beforeunload', () => {
 
 function updateCameraRig(dt) {
   if (cameraMode === 'firstPerson') {
-    camera.position.set(player.position.x, player.position.y + player.height, player.position.z);
+    camera.position.set(player.position.x, player.position.y + (vehicle.occupied ? 1.36 : player.height), player.position.z);
     return;
   }
 
-  cameraTarget.set(player.position.x, player.position.y + 1.38, player.position.z);
+  cameraTarget.set(player.position.x, player.position.y + (vehicle.occupied ? 1.12 : 1.38), player.position.z);
   camera.getWorldDirection(viewDirection).normalize();
   cameraShoulderRight.crossVectors(viewDirection, worldUp).normalize();
   desiredCameraPosition.copy(cameraTarget)
@@ -1736,6 +1917,7 @@ function updateAmbientActors(dt) {
 }
 
 const npcInteractionHint = document.querySelector('#npc-interaction-hint');
+const vehicleControlsHint = document.querySelector('#vehicle-controls-hint');
 const npcDialogue = document.querySelector('#npc-dialogue');
 const npcDialogueSpeaker = document.querySelector('#npc-dialogue-speaker');
 const npcDialogueText = document.querySelector('#npc-dialogue-text');
@@ -1805,6 +1987,19 @@ function getNearestNpc(maxDistance = 4.6) {
 function updateNpcInteraction() {
   if (!controls.isLocked || startScreen.classList.contains('visible') || pauseScreen.classList.contains('visible') || settingsScreen.classList.contains('visible')) {
     npcInteractionHint?.classList.remove('visible');
+    vehicleControlsHint?.classList.remove('visible');
+    return;
+  }
+  if (vehicle.occupied) {
+    npcInteractionHint.textContent = 'E  EXIT VEHICLE';
+    npcInteractionHint.classList.add('visible');
+    vehicleControlsHint?.classList.add('visible');
+    return;
+  }
+  vehicleControlsHint?.classList.remove('visible');
+  if (isNearDrivableVehicle()) {
+    npcInteractionHint.textContent = 'E  ENTER VEHICLE';
+    npcInteractionHint.classList.add('visible');
     return;
   }
   const nearby = getNearestNpc(4.3);
@@ -2130,6 +2325,16 @@ window.addEventListener('keydown', (event) => {
     return;
   }
   if (event.code === 'KeyE' && !event.repeat && controls.isLocked) {
+    if (vehicle.occupied) {
+      event.preventDefault();
+      exitDrivableVehicle();
+      return;
+    }
+    if (isNearDrivableVehicle()) {
+      event.preventDefault();
+      enterDrivableVehicle();
+      return;
+    }
     if (interactWithNearestNpc()) {
       event.preventDefault();
       return;
