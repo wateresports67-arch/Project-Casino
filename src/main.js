@@ -1338,13 +1338,17 @@ function updateCityTraffic(dt) {
     if (wraps) {
       trafficCar.group.position.x = trafficCar.direction > 0 ? trafficCar.minX : trafficCar.maxX;
     } else {
-      const nearPlayerCar = Math.hypot(nextX - vehicle.group.position.x, trafficCar.zLane - vehicle.group.position.z) < 5.2;
+      const nearPlayerCar = Math.hypot(nextX - vehicle.group.position.x, trafficCar.zLane - vehicle.group.position.z) < 3.0;
       const nearPlayer = !vehicle.occupied && Math.hypot(nextX - player.position.x, trafficCar.zLane - player.position.z) < 3.8;
       const nearPedestrian = ambientActors.some(actor =>
         Math.hypot(nextX - actor.group.position.x, trafficCar.zLane - actor.group.position.z) < 2.8
       );
-      const nearOtherTraffic = cityTraffic.some(other => other !== trafficCar
-        && Math.hypot(nextX - other.group.position.x, trafficCar.zLane - other.zLane) < 5.2);
+      const nearOtherTraffic = cityTraffic.some(other => {
+        if (other === trafficCar) return false;
+        const laneSeparation = Math.abs(trafficCar.zLane - other.zLane);
+        const xSeparation = Math.abs(nextX - other.group.position.x);
+        return laneSeparation < 2.4 ? xSeparation < 6.0 : Math.hypot(xSeparation, laneSeparation) < 2.8;
+      });
       if (!nearPlayerCar && !nearPlayer && !nearPedestrian && !nearOtherTraffic) {
         trafficCar.group.position.x = nextX;
       }
