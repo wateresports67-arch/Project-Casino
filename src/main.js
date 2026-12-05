@@ -276,8 +276,32 @@ function addLight(color, intensity, position, distance = 20, angle = Math.PI * 0
   return light;
 }
 
+const sharedBoxGeometries = new Map();
+function getBoxGeometry(w, h, d) {
+  const key = `${w.toFixed(4)}|${h.toFixed(4)}|${d.toFixed(4)}`;
+  if (!sharedBoxGeometries.has(key)) sharedBoxGeometries.set(key, new THREE.BoxGeometry(w, h, d));
+  return sharedBoxGeometries.get(key);
+}
+const instanceTransform = new THREE.Object3D();
+function addInstancedBoxes(w, h, d, material, positions) {
+  if (!positions.length) return null;
+  const mesh = new THREE.InstancedMesh(getBoxGeometry(w, h, d), material, positions.length);
+  for (let i = 0; i < positions.length; i += 1) {
+    instanceTransform.position.set(positions[i][0], positions[i][1], positions[i][2]);
+    instanceTransform.rotation.set(0, 0, 0);
+    instanceTransform.scale.set(1, 1, 1);
+    instanceTransform.updateMatrix();
+    mesh.setMatrixAt(i, instanceTransform.matrix);
+  }
+  mesh.instanceMatrix.setUsage(THREE.StaticDrawUsage);
+  mesh.instanceMatrix.needsUpdate = true;
+  mesh.castShadow = false;
+  mesh.receiveShadow = false;
+  scene.add(mesh);
+  return mesh;
+}
 function box(w, h, d, material, position, options = {}) {
-  const geometry = new THREE.BoxGeometry(w, h, d);
+  const geometry = getBoxGeometry(w, h, d);
   const mesh = new THREE.Mesh(geometry, material);
   mesh.position.set(...position);
   mesh.castShadow = options.castShadow ?? true;
@@ -1125,25 +1149,36 @@ function addCityBuilding(x, z, width, depth, height, material, seed) {
   box(width + 0.25, 0.22, depth + 0.25, cityConcrete, [x, 0.14, z]);
   const columns = Math.max(3, Math.floor(width / 3.6));
   const floors = Math.max(2, Math.floor((height - 2.2) / 3.2));
-  for (let floorIndex = 0; floorIndex < floors; floorIndex++) {
+  const windowWidth = Math.min(1.65, width / columns - 0.55);
+  const glassFront = [];
+  const litFront = [];
+  const sideWindows = [];
+
+  // Batch repeated façade windows into instanced meshes instead of creating
+  // a separate draw call and geometry for each individual window.
+  for (let floorIndex = 0; floorIndex < floors; floorIndex += 1) {
     const y = 2.1 + floorIndex * 3.15;
-    for (let col = 0; col < columns; col++) {
+    for (let col = 0; col < columns; col += 1) {
       const wx = x - width / 2 + (col + 0.5) * width / columns;
       const lit = ((col * 7 + floorIndex * 11 + seed) % 6) === 0;
-      const windowMat = lit ? cityWindowLit : cityGlass;
-      box(Math.min(1.65, width / columns - 0.55), 1.62, 0.11, windowMat, [wx, y, z - depth / 2 - 0.065], { castShadow: false, receiveShadow: false });
-      box(Math.min(1.65, width / columns - 0.55), 1.62, 0.11, windowMat, [wx, y, z + depth / 2 + 0.065], { castShadow: false, receiveShadow: false });
+      const target = lit ? litFront : glassFront;
+      target.push([wx, y, z - depth / 2 - 0.065]);
+      target.push([wx, y, z + depth / 2 + 0.065]);
     }
   }
-  for (let side of [-1, 1]) {
-    for (let col = 0; col < 3; col++) {
+  for (const side of [-1, 1]) {
+    for (let col = 0; col < 3; col += 1) {
       const wz = z - depth / 2 + (col + 0.5) * depth / 3;
-      for (let floorIndex = 0; floorIndex < floors; floorIndex++) {
+      for (let floorIndex = 0; floorIndex < floors; floorIndex += 1) {
         const y = 2.1 + floorIndex * 3.15;
-        box(0.11, 1.55, 1.45, cityGlass, [x + side * (width / 2 + 0.065), y, wz], { castShadow: false, receiveShadow: false });
+        sideWindows.push([x + side * (width / 2 + 0.065), y, wz]);
       }
     }
   }
+  addInstancedBoxes(windowWidth, 1.62, 0.11, cityGlass, glassFront);
+  addInstancedBoxes(windowWidth, 1.62, 0.11, cityWindowLit, litFront);
+  addInstancedBoxes(0.11, 1.55, 1.45, cityGlass, sideWindows);
+
   // A restrained ground-floor storefront gives each block a street-level scale.
   box(width * 0.48, 2.35, 0.16, cityTrim, [x, 1.45, z - depth / 2 - 0.12]);
   box(width * 0.39, 1.35, 0.08, cityGlass, [x, 1.48, z - depth / 2 - 0.22], { castShadow: false });

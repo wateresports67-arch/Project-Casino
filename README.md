@@ -25,7 +25,7 @@ A downloadable Windows desktop **third-person open-world city roleplay game** bu
 - RyZe Studios splash and loading sequence, Project GTA X title screen, and the supplied GTA X Roleplay logo
 - **Online room multiplayer:** create a private six-character room code or join a friend's code
 - Up to 12 players per room; remote avatars interpolate smoothly and show player names
-- Performance-first defaults: 240 FPS cap, medium render scale, dynamic shadows off, and antialiasing off; all remain adjustable in Settings
+- Performance-first defaults: 240 FPS cap, medium render scale, dynamic shadows off, and antialiasing off; repeated city windows are batched with instanced meshes to reduce draw calls
 - No accounts, chat, credits, wagers, payouts, or real-money features
 - Full-screen classic open-world-inspired pause menu with MAP, BRIEF, STATS, ONLINE, SETTINGS, and GAME sections
 - City directory map with a live position marker, session timer, local/online player count, and room-code copy

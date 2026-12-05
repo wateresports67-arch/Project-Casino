@@ -12,6 +12,7 @@
 - Added a non-combat city delivery objective with a live distance marker and pause-map checkpoint.
 - Added lightweight moving boulevard traffic using shared sedan geometry, with basic yielding around the player and pedestrians.
 - Added an in-car speedometer with live MPH and drive/neutral/reverse status.
+- Batched repeated city façade windows into instanced meshes and cached shared box geometry to reduce draw calls and geometry allocations.
 
 ## 0.9.0 — Classic pause menu
 - Added a full-screen pause interface with MAP, BRIEF, STATS, ONLINE, SETTINGS, and GAME tabs.

@@ -26,6 +26,7 @@ if (/casinoCredits|blackjackState|slots-spin|data-roulette-bet/.test(main + html
 if (!main.includes('function updateVehicleDriving') || !main.includes('function enterDrivableVehicle')) errors.push('Drivable vehicle controls are missing.');
 if (!main.includes('function startCityDeliveryMission') || !main.includes('function updateCityMission')) errors.push('City delivery objective logic is missing.');
 if (!main.includes('function createTrafficCar') || !main.includes('function updateCityTraffic')) errors.push('City traffic simulation is missing.');
+if (!main.includes('function addInstancedBoxes') || !main.includes('new THREE.InstancedMesh')) errors.push('Instanced city façade rendering is missing.');
 for (const match of main.matchAll(/document\.querySelector\(['"]#([^'"]+)['"]\)/g)) {
   if (!idSet.has(match[1])) errors.push(`src/main.js queries missing #${match[1]}.`);
 }
