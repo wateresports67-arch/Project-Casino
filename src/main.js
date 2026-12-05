@@ -1146,6 +1146,16 @@ createGuest(-29, 68, {
 }, [[-29, 68], [-39, 68], [-39, 65], [-29, 65]], 0.70, {
   name: 'Jules', role: 'pedestrian', lines: cityWalkerLines, speechPitch: 1.13
 });
+createGuest(192, 180, {
+  coat: 0x3e596c, detail: 0xd8d4c8, skin: 0x9b684f, hair: 0x211d1b, pants: 0x252a33
+}, [[192, 180], [192, 280]], 0.76, {
+  name: 'Omar', role: 'pedestrian', lines: cityWalkerLines, speechPitch: 0.98
+});
+createGuest(-192, 280, {
+  coat: 0x745344, detail: 0xe2d5c4, skin: 0xc18a6a, hair: 0x382920, pants: 0x292c33
+}, [[-192, 280], [-192, 180]], 0.80, {
+  name: 'Nia', role: 'pedestrian', lines: cityWalkerLines, speechPitch: 1.07
+});
 
 // ORIGINAL OUTDOOR CITY DISTRICT
 // A walkable urban neighborhood surrounds the resort. All geometry is original
