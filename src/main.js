@@ -58,8 +58,8 @@ function syncPauseMenu(force = false) {
   const marker = document.getElementById('pause-map-player-marker');
   const markerLabel = document.getElementById('pause-map-player-label');
   if (marker && typeof player !== 'undefined') {
-    const mapX = THREE.MathUtils.clamp(40 + ((player.position.x + 110) / 220) * 740, 28, 792);
-    const mapY = THREE.MathUtils.clamp(435 - ((player.position.z + 30) / 180) * 390, 20, 450);
+    const mapX = THREE.MathUtils.clamp(40 + ((player.position.x + 250) / 500) * 740, 28, 792);
+    const mapY = THREE.MathUtils.clamp(435 - ((player.position.z + 30) / 440) * 390, 20, 450);
     marker.setAttribute('transform', `translate(${mapX.toFixed(1)} ${mapY.toFixed(1)})`);
     if (markerLabel) {
       markerLabel.setAttribute('x', String(Math.min(mapX + 25, 690)));
@@ -68,14 +68,14 @@ function syncPauseMenu(force = false) {
   }
   const carMarker = document.getElementById('pause-map-vehicle-marker');
   if (carMarker && vehicle) {
-    const carX = THREE.MathUtils.clamp(40 + ((vehicle.group.position.x + 110) / 220) * 740, 28, 792);
-    const carY = THREE.MathUtils.clamp(435 - ((vehicle.group.position.z + 30) / 180) * 390, 20, 450);
+    const carX = THREE.MathUtils.clamp(40 + ((vehicle.group.position.x + 250) / 500) * 740, 28, 792);
+    const carY = THREE.MathUtils.clamp(435 - ((vehicle.group.position.z + 30) / 440) * 390, 20, 450);
     carMarker.setAttribute('transform', `translate(${carX.toFixed(1)} ${carY.toFixed(1)})`);
   }
   const missionMarker = document.getElementById('pause-map-mission-marker');
   if (missionMarker) {
-    const missionX = THREE.MathUtils.clamp(40 + ((cityMission.target.x + 110) / 220) * 740, 28, 792);
-    const missionY = THREE.MathUtils.clamp(435 - ((cityMission.target.z + 30) / 180) * 390, 20, 450);
+    const missionX = THREE.MathUtils.clamp(40 + ((cityMission.target.x + 250) / 500) * 740, 28, 792);
+    const missionY = THREE.MathUtils.clamp(435 - ((cityMission.target.z + 30) / 440) * 390, 20, 450);
     missionMarker.setAttribute('transform', `translate(${missionX.toFixed(1)} ${missionY.toFixed(1)})`);
     missionMarker.setAttribute('visibility', cityMission.active ? 'visible' : 'hidden');
   }
@@ -193,9 +193,9 @@ const network = {
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x8eabc0);
-scene.fog = new THREE.Fog(0x8eabc0, 105, 310);
+scene.fog = new THREE.Fog(0x8eabc0, 165, 560);
 
-const camera = new THREE.PerspectiveCamera(gameSettings.fov, window.innerWidth / window.innerHeight, 0.08, 240);
+const camera = new THREE.PerspectiveCamera(gameSettings.fov, window.innerWidth / window.innerHeight, 0.08, 650);
 camera.position.set(0, 1.7, 18);
 
 const renderer = new THREE.WebGLRenderer({ antialias: Boolean(gameSettings.antialias), powerPreference: 'high-performance' });
@@ -225,9 +225,12 @@ const roomMarkers = [
   { name: 'THE GARDEN DINING HALL', x1: 18, x2: 35, z1: -22, z2: 1 },
   { name: 'THE GALLERY WALK', x1: -17, x2: 17, z1: -4.5, z2: 2 },
   { name: 'THE ENTRANCE HALL', x1: -17, x2: 17, z1: 20, z2: 28 },
-  { name: 'THE MAIN BOULEVARD', x1: -108, x2: 108, z1: 29.6, z2: 62 },
-  { name: 'THE CITY CENTRE', x1: -108, x2: 108, z1: 62.01, z2: 104.9 },
-  { name: 'THE NORTHSIDE DISTRICT', x1: -108, x2: 108, z1: 105, z2: 145 }
+  { name: 'THE MAIN BOULEVARD', x1: -245, x2: 245, z1: 29.6, z2: 62 },
+  { name: 'THE CITY CENTRE', x1: -245, x2: 245, z1: 62.01, z2: 104.9 },
+  { name: 'THE MIDTOWN DISTRICT', x1: -245, x2: 245, z1: 105, z2: 145 },
+  { name: 'THE WESTSIDE DISTRICT', x1: -245, x2: -110, z1: 145.01, z2: 410 },
+  { name: 'THE EASTSIDE DISTRICT', x1: 110, x2: 245, z1: 145.01, z2: 410 },
+  { name: 'THE NORTHSIDE DISTRICT', x1: -110, x2: 110, z1: 145.01, z2: 410 }
 ];
 
 const mats = {
@@ -1100,36 +1103,36 @@ const cityBuildingMats = [
   new THREE.MeshStandardMaterial({ color: 0x8b8176, roughness: 0.9 }),
   new THREE.MeshStandardMaterial({ color: 0x646d6b, roughness: 0.88 })
 ];
-const cityGround = new THREE.Mesh(new THREE.PlaneGeometry(220, 190), cityAsphalt);
+const cityGround = new THREE.Mesh(new THREE.PlaneGeometry(520, 440), cityAsphalt);
 cityGround.rotation.x = -Math.PI / 2;
-cityGround.position.set(0, -0.055, 78);
+cityGround.position.set(0, -0.055, 190);
 cityGround.receiveShadow = true;
 scene.add(cityGround);
 
 // Main boulevard, cross street, sidewalks, lane dividers and pedestrian crossings.
-const boulevard = new THREE.Mesh(new THREE.PlaneGeometry(220, 16), cityAsphalt);
+const boulevard = new THREE.Mesh(new THREE.PlaneGeometry(520, 16), cityAsphalt);
 boulevard.rotation.x = -Math.PI / 2;
 boulevard.position.set(0, 0.012, 53);
 boulevard.receiveShadow = true;
 scene.add(boulevard);
-const crossStreet = new THREE.Mesh(new THREE.PlaneGeometry(14, 150), cityAsphalt);
+const crossStreet = new THREE.Mesh(new THREE.PlaneGeometry(14, 440), cityAsphalt);
 crossStreet.rotation.x = -Math.PI / 2;
-crossStreet.position.set(0, 0.014, 94);
+crossStreet.position.set(0, 0.014, 190);
 scene.add(crossStreet);
 for (const x of [-110, 110]) {
-  const sidewalk = new THREE.Mesh(new THREE.PlaneGeometry(220, 4.2), cityConcrete);
+  const sidewalk = new THREE.Mesh(new THREE.PlaneGeometry(520, 4.2), cityConcrete);
   sidewalk.rotation.x = -Math.PI / 2;
   sidewalk.position.set(0, 0.025, x < 0 ? 43 : 63);
   scene.add(sidewalk);
 }
-for (let x = -105; x <= 105; x += 10) {
+for (let x = -245; x <= 245; x += 12) {
   const dash = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 0.18), cityPaint);
   dash.rotation.x = -Math.PI / 2;
   dash.position.set(x, 0.035, 53);
   scene.add(dash);
 }
 for (let lane = -1; lane <= 1; lane += 2) {
-  for (let z = 78; z < 145; z += 7) {
+  for (let z = 33; z < 405; z += 9) {
     const dash = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 3.8), cityPaint);
     dash.rotation.x = -Math.PI / 2;
     dash.position.set(lane * 3.6, 0.035, z);
@@ -1142,6 +1145,40 @@ for (let i = 0; i < 8; i++) {
   stripe.position.set(-4.4 + i * 1.25, 0.04, 44.5);
   scene.add(stripe);
 }
+
+// Expanded city grid: three additional east/west avenues and four north/south streets.
+const expansionStreetRows = [150, 250, 350];
+const expansionStreetColumns = [-200, -120, 120, 200];
+const avenueDashPositions = [];
+const crossStreetDashPositions = [];
+for (const z of expansionStreetRows) {
+  const road = new THREE.Mesh(new THREE.PlaneGeometry(520, 12), cityAsphalt);
+  road.rotation.x = -Math.PI / 2;
+  road.position.set(0, 0.015, z);
+  scene.add(road);
+  for (const side of [-1, 1]) {
+    const sidewalk = new THREE.Mesh(new THREE.PlaneGeometry(520, 3.2), cityConcrete);
+    sidewalk.rotation.x = -Math.PI / 2;
+    sidewalk.position.set(0, 0.025, z + side * 8.0);
+    scene.add(sidewalk);
+  }
+  for (let x = -245; x <= 245; x += 14) avenueDashPositions.push([x, 0.035, z]);
+}
+for (const x of expansionStreetColumns) {
+  const road = new THREE.Mesh(new THREE.PlaneGeometry(12, 440), cityAsphalt);
+  road.rotation.x = -Math.PI / 2;
+  road.position.set(x, 0.016, 190);
+  scene.add(road);
+  for (const side of [-1, 1]) {
+    const sidewalk = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 440), cityConcrete);
+    sidewalk.rotation.x = -Math.PI / 2;
+    sidewalk.position.set(x + side * 8.0, 0.026, 190);
+    scene.add(sidewalk);
+  }
+  for (let z = -15; z <= 405; z += 14) crossStreetDashPositions.push([x, 0.036, z]);
+}
+addInstancedBoxes(5.2, 0.025, 0.16, cityPaint, avenueDashPositions);
+addInstancedBoxes(0.16, 0.025, 3.8, cityPaint, crossStreetDashPositions);
 
 function addCityBuilding(x, z, width, depth, height, material, seed) {
   box(width, height, depth, material, [x, height / 2, z], { collider: true });
@@ -1193,6 +1230,19 @@ const cityBlocks = [
   [-78, 43, 24, 18, 15], [78, 43, 24, 18, 17]
 ];
 cityBlocks.forEach((b, i) => addCityBuilding(...b, cityBuildingMats[i % cityBuildingMats.length], i + 3));
+// Additional original districts north, west, and east of the first boulevard.
+const expandedCityColumns = [-225, -160, -60, 60, 160, 225];
+const expandedCityRows = [195, 295, 390];
+let expandedBuildingSeed = 31;
+for (let row = 0; row < expandedCityRows.length; row += 1) {
+  for (let col = 0; col < expandedCityColumns.length; col += 1) {
+    const width = 27 + (col % 3) * 3;
+    const depth = 28 + (row % 2) * 4;
+    const height = 25 + ((col * 3 + row * 5) % 7) * 6;
+    const material = cityBuildingMats[(col + row * 2) % cityBuildingMats.length];
+    addCityBuilding(expandedCityColumns[col], expandedCityRows[row], width, depth, height, material, expandedBuildingSeed++);
+  }
+}
 
 // Street trees and lamps add scale and visual rhythm without heavy assets.
 const treeTrunkMat = new THREE.MeshStandardMaterial({ color: 0x594331, roughness: 1 });
@@ -1200,7 +1250,7 @@ const treeLeafMat = new THREE.MeshStandardMaterial({ color: 0x315d48, roughness:
 const lampMat = new THREE.MeshStandardMaterial({ color: 0x252b31, metalness: 0.62, roughness: 0.38 });
 const lampGlow = new THREE.MeshStandardMaterial({ color: 0xffe0a2, emissive: 0xffc46c, emissiveIntensity: 1.4 });
 for (const side of [-1, 1]) {
-  for (let z = 38; z <= 126; z += 18) {
+  for (let z = 38; z <= 395; z += 18) {
     const x = side * 18;
     cylinder(0.16, 0.21, 3.1, treeTrunkMat, [x, 1.55, z], 9);
     sphere(1.35, treeLeafMat, [x, 3.55, z], [1.0, 1.25, 1.0]);
@@ -1324,7 +1374,7 @@ function createTrafficCar(x, z, heading, speed, color, direction) {
   });
   scene.add(group);
   const wheels = group.children.filter(child => child.isGroup);
-  return { group, wheels, speed, direction, zLane: z, minX: -104, maxX: 104 };
+  return { group, wheels, speed, direction, zLane: z, minX: -242, maxX: 242 };
 }
 const cityTraffic = [
   createTrafficCar(-88, 51, -Math.PI / 2, 8.8, 0x9b4036, 1),
@@ -1372,10 +1422,10 @@ const missionCap = new THREE.Mesh(new THREE.ConeGeometry(0.58,0.75,8), missionGl
 missionCap.position.y = 3.95;
 missionCap.castShadow = false;
 cityMissionWaypoint.add(missionCap);
-cityMissionWaypoint.position.set(0,0,132);
+cityMissionWaypoint.position.set(0,0,390);
 cityMissionWaypoint.visible = false;
 scene.add(cityMissionWaypoint);
-const cityMission = {active:false,completed:false,target:new THREE.Vector3(0,0,132)};
+const cityMission = {active:false,completed:false,target:new THREE.Vector3(0,0,390)};
 
 
 // Add collision boundaries at the perimeter; the open entry remains passable.
@@ -1487,7 +1537,7 @@ function collidesAt(x, z, radius = player.radius) {
     const inDoor = Math.abs(x) < 5.5 && z > 26.7 && z < 29.6;
     if (!inDoor) return true;
   }
-  if (z >= 29.6 && (x - radius < -108 || x + radius > 108 || z + radius > 145)) return true;
+  if (z >= 29.6 && (x - radius < -248 || x + radius > 248 || z + radius > 410)) return true;
   for (const c of colliders) {
     if (x + radius > c.minX && x - radius < c.maxX && z + radius > c.minZ && z - radius < c.maxZ) return true;
   }
@@ -1983,8 +2033,8 @@ function updateCameraRig(dt) {
   // Use the tight indoor camera bounds inside the resort and the expanded
   // outdoor bounds once the player steps into the city district.
   const exploringCity = player.position.z >= 29.6;
-  desiredCameraPosition.x = THREE.MathUtils.clamp(desiredCameraPosition.x, exploringCity ? -108 : -34.0, exploringCity ? 108 : 34.0);
-  desiredCameraPosition.z = THREE.MathUtils.clamp(desiredCameraPosition.z, -26.3, exploringCity ? 145 : 28.0);
+  desiredCameraPosition.x = THREE.MathUtils.clamp(desiredCameraPosition.x, exploringCity ? -245 : -34.0, exploringCity ? 245 : 34.0);
+  desiredCameraPosition.z = THREE.MathUtils.clamp(desiredCameraPosition.z, -26.3, exploringCity ? 415 : 28.0);
   desiredCameraPosition.y = THREE.MathUtils.clamp(desiredCameraPosition.y, 0.55, exploringCity ? 22 : 7.8);
   cameraRayDirection.copy(desiredCameraPosition).sub(cameraTarget);
   const desiredDistance = cameraRayDirection.length();
