@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 
 // Original, self-contained 3D character built from local Three.js geometry.
-// The model is intentionally rigged with articulated pivots so it remains fully 3D
-// and animates offline without relying on a remotely hosted or unlicensed asset.
+// The model is an original, locally generated 3D character with articulated pivots.
+// Its contemporary streetwear look is inspired by open-world action games without copying a game character.
 
 const shared = {};
 const geometryCache = new Map();
@@ -20,19 +20,19 @@ function material(key, color, roughness = 0.72, metalness = 0) {
 }
 
 const M = {
-  suit: material('joe-suit', 0x17191e, 0.72, 0.08),
-  suitEdge: material('joe-suit-edge', 0x090b0f, 0.66, 0.12),
-  suitLight: material('joe-suit-light', 0x282b32, 0.7, 0.06),
-  trouser: material('joe-trouser', 0x12151b, 0.82, 0.02),
-  shirt: material('joe-shirt', 0xe8e6df, 0.82),
-  tie: material('joe-tie', 0x191b21, 0.55, 0.04),
-  skin: material('joe-skin', 0xb77e60, 0.88),
-  skinLight: material('joe-skin-light', 0xc99070, 0.88),
-  hair: material('joe-hair', 0x171311, 0.86),
-  hairLight: material('joe-hair-light', 0x29201d, 0.9),
-  shoe: material('joe-shoe', 0x080a0d, 0.42, 0.14),
-  sole: material('joe-sole', 0x242329, 0.66),
-  metal: material('joe-metal', 0xb59b68, 0.34, 0.75),
+  suit: material('joe-suit', 0x20242b, 0.86, 0.02),
+  suitEdge: material('joe-suit-edge', 0x15191f, 0.82, 0.01),
+  suitLight: material('joe-suit-light', 0x343b45, 0.88, 0.0),
+  trouser: material('joe-trouser', 0x263b58, 0.9, 0.0),
+  shirt: material('joe-shirt', 0xd7d8d5, 0.9),
+  tie: material('joe-tie', 0xd7d8d5, 0.9),
+  skin: material('joe-skin', 0x75452f, 0.9),
+  skinLight: material('joe-skin-light', 0x8b583d, 0.9),
+  hair: material('joe-hair', 0x101113, 0.92),
+  hairLight: material('joe-hair-light', 0x202226, 0.92),
+  shoe: material('joe-shoe', 0x171a20, 0.62, 0.02),
+  sole: material('joe-sole', 0xe5e3dc, 0.8),
+  metal: material('joe-metal', 0x9a8058, 0.42, 0.55),
   eyeWhite: material('joe-eye-white', 0xe7e3dc, 0.46),
   iris: material('joe-iris', 0x49362c, 0.4),
   pupil: material('joe-pupil', 0x100d0b, 0.3),
@@ -215,7 +215,7 @@ function buildHead(body, headRig) {
   }
   capsule(headRig, 0.008, 0.06, M.mouth, [0, 1.704, -0.152], [1.25, 0.52, 0.5]);
 
-  // Short, neat dark hair with a side part and tapered side sections.
+  // Short, close-cropped dark hair for an original modern streetwear character.
   sphere(headRig, 0.172, M.hair, [0, 1.91, 0.012], [1.04, 0.64, 1.02], 22);
   sphere(headRig, 0.105, M.hairLight, [0.045, 1.92, -0.078], [1.0, 0.34, 0.72], 16);
   sphere(headRig, 0.085, M.hair, [-0.105, 1.84, 0.005], [0.5, 0.92, 0.9], 16);
@@ -225,9 +225,9 @@ function buildHead(body, headRig) {
 
 export function createJoeFrumple() {
   const group = new THREE.Group();
-  group.name = 'Joe Frumple';
+  group.name = 'Player Character';
   const body = new THREE.Group();
-  body.name = 'Joe Frumple articulated body';
+  body.name = 'Player articulated body';
   group.add(body);
 
   buildTorso(body);
