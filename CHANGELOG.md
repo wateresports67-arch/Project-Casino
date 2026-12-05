@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.10.1 — Cinematic title screen redesign
+
+- Rebuilt the title screen around the live Three.js scene with a cinematic dark gradient, compact studio branding, a bold Project GTA X title, a clear story-mode entry button, and a separate online room panel.
+- Preserved the existing player name, room code, server address, create/join actions, settings button, and control hints.
+- Added responsive layouts for smaller screens and short display heights.
+- No game-world, multiplayer, or player progression logic was changed.
+
+# Changelog
+
 ## v0.10.0 — Gameplay and rendering foundation overhaul
 
 - Added fixed-step simulation substeps for player, traffic, ambient actors, and mission movement.

@@ -2,7 +2,7 @@
 
 A downloadable Windows desktop **third-person open-world city roleplay game** built with Electron and Three.js. It uses original fictional city scenery and character assets, with a luxury resort as one location inside the wider city.
 
-## Current features (v0.10.0)
+## Current features (v0.10.1)
 
 - Third-person over-the-shoulder camera by default; press **V** to toggle first person
 - Drivable city sedan: approach and press **E** to enter or exit; use **W/S** to drive/reverse, **A/D** to steer, and **Space** to brake; a compact live MPH/gear display appears while driving
@@ -30,7 +30,7 @@ A downloadable Windows desktop **third-person open-world city roleplay game** bu
 - Idle breathing, head turns, seated conversation gestures, dealer presentation gestures, and walking cycles
 - Nearby NPC interaction: approach a dealer or guest and press **E** for a voiced line and subtitle
 - NPC voice lines use the computer's built-in English speech voice when available; voice/master volume and subtitle settings apply, with subtitles as fallback
-- RyZe Studios splash and loading sequence, Project GTA X title screen, and the supplied GTA X Roleplay logo
+- Cinematic full-screen title menu over the live 3D scene, with a clean story-mode entry point, compact online room panel, settings shortcut, and the supplied GTA X Roleplay logo
 - **Online room multiplayer:** create a private six-character room code or join a friend's code
 - Up to 12 players per room; remote avatars interpolate smoothly and show player names
 - Performance-first defaults: 240 FPS cap, medium render scale, dynamic shadows off, and antialiasing off; repeated city windows are batched with instanced meshes to reduce draw calls

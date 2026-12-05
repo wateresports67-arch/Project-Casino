@@ -47,18 +47,27 @@
       </div>
 
       <div id="start-screen" class="screen start-screen visible">
-        <div class="screen-card start-card">
-          <div class="studio-wordmark"><span class="studio-monogram">RZ</span><span class="studio-wordmark-copy"><strong>RyZe Studios</strong><small>PRESENTS</small></span></div>
-          <img class="title-logo" src="https://mir-s3-cdn-cf.behance.net/projects/404/a27657134926971.Y3JvcCw4MDgsNjMyLDAsMA.png" alt="GTA X Roleplay logo" />
-          <div class="eyebrow">OPEN-WORLD CITY ROLEPLAY</div>
-          <h1>PROJECT<br /><em>GTA X</em></h1>
-          <p>Explore a living city, meet friends, and discover what waits beyond the boulevard.</p>
+        <div class="start-screen-shade" aria-hidden="true"></div>
+        <header class="start-topbar">
+          <div class="start-studio-mark"><span>RZ</span><div><strong>RYZE STUDIOS</strong><small>INTERACTIVE ENTERTAINMENT</small></div></div>
+          <div class="start-build-mark"><strong>PROJECT GTA X</strong><span>OPEN-WORLD CITY</span></div>
+        </header>
 
-          <section class="multiplayer-panel" aria-label="Online multiplayer room">
-            <div class="panel-heading">
-              <span>PLAY WITH FRIENDS</span>
-              <span class="connection-pill" id="connection-status">OFFLINE</span>
-            </div>
+        <main class="start-layout">
+          <section class="start-hero" aria-label="Project GTA X main menu">
+            <div class="start-location-kicker"><span></span> SAN ANDREAS · LOS SANTOS</div>
+            <img class="title-logo" src="https://mir-s3-cdn-cf.behance.net/projects/404/a27657134926971.Y3JvcCw4MDgsNjMyLDAsMA.png" alt="GTA X Roleplay logo" />
+            <h1>PROJECT <em>GTA X</em></h1>
+            <p>Build your story in a city that never stays still.</p>
+            <button id="start-button" class="primary-button start-enter-button"><span>ENTER STORY MODE</span><span>›</span></button>
+            <button id="open-settings-start" class="start-settings-button" type="button"><span>⚙</span> SETTINGS</button>
+            <div class="start-control-hint"><span>W A S D</span> MOVE <i></i> <span>MOUSE</span> LOOK <i></i> <span>ESC</span> PAUSE</div>
+          </section>
+
+          <aside class="start-online-panel" aria-label="Online multiplayer room">
+            <div class="start-online-topline"><span>GTA X ONLINE</span><span class="connection-pill" id="connection-status">OFFLINE</span></div>
+            <h2>PLAY WITH FRIENDS</h2>
+            <p class="start-online-copy">Join a private city session or create one for your crew.</p>
             <label class="field-label" for="player-name">PLAYER NAME</label>
             <input id="player-name" class="lobby-input" maxlength="18" value="Joe Frumple" autocomplete="nickname" />
             <div class="field-row">
@@ -70,18 +79,16 @@
             </div>
             <label class="field-label" for="server-url">MULTIPLAYER SERVER</label>
             <input id="server-url" class="lobby-input" value="ws://127.0.0.1:3001/ws" autocomplete="url" spellcheck="false" />
-            <div class="field-help">For friends outside your home, use your hosted secure server address (wss://...).</div>
+            <div class="field-help">Use your hosted secure server address (wss://...) to invite friends.</div>
             <div class="lobby-actions">
               <button id="create-room" class="lobby-button secondary-button" type="button">CREATE ROOM</button>
               <button id="join-room" class="lobby-button secondary-button" type="button">JOIN ROOM</button>
             </div>
             <div class="multiplayer-status" id="multiplayer-status" role="status" aria-live="polite">Not connected · connect a server to invite friends.</div>
-          </section>
+          </aside>
+        </main>
 
-          <button id="start-button" class="primary-button">EXPLORE SOLO <span>↗</span></button>
-          <button id="open-settings-start" class="lobby-button settings-open-button" type="button">SETTINGS</button>
-          <div class="screen-foot">WASD / arrows move&nbsp; • &nbsp;Mouse orbit&nbsp; • &nbsp;V switch view&nbsp; • &nbsp;E talk to NPCs&nbsp; • &nbsp;Mouse wheel camera zoom&nbsp; • &nbsp;ESC pause</div>
-        </div>
+        <footer class="start-footer"><span>RYZE STUDIOS <i></i> PROJECT GTA X</span><span>THIRD-PERSON OPEN WORLD <i></i> VERSION 0.10.1</span></footer>
       </div>
 
       <div id="pause-screen" class="screen pause-screen" role="dialog" aria-modal="true" aria-label="Project GTA X pause menu">
