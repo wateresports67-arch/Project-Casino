@@ -1,3 +1,10 @@
+## 0.10.7 — Building facade detail and signal polish
+
+- Added instanced window sills, apartment AC units, occasional balcony decks and rails, and fire escape ladders to selected city buildings.
+- Refined the traffic signal timing to use clear green, amber, and opposing-direction phases.
+- Updated the pause footer and installed-version display to match the current release.
+- Repeated facade parts are batched into InstancedMeshes to protect frame rate.
+
 ## 0.10.6 — Livelier streets and ambient city behaviour
 
 - Added six more pedestrians with their own routes and neighbourhood dialogue.

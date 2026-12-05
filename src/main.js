@@ -1345,6 +1345,17 @@ for (const x of expansionStreetColumns) {
 addInstancedBoxes(5.2, 0.025, 0.16, cityPaint, avenueDashPositions);
 addInstancedBoxes(0.16, 0.025, 3.8, cityPaint, crossStreetDashPositions);
 
+const cityACMaterial = new THREE.MeshStandardMaterial({ color: 0x454c50, roughness: 0.78, metalness: 0.18 });
+const citySillMaterial = new THREE.MeshStandardMaterial({ color: 0xaaa69a, roughness: 0.9 });
+const cityBalconyMetal = new THREE.MeshStandardMaterial({ color: 0x343d42, roughness: 0.58, metalness: 0.54 });
+const cityACPositions = [];
+const citySillPositions = [];
+const cityBalconyDecks = [];
+const cityBalconyFrontRails = [];
+const cityBalconySideRails = [];
+const cityFireEscapeRails = [];
+const cityFireEscapeRungs = [];
+
 function addCityBuilding(x, z, width, depth, height, material, seed) {
   box(width, height, depth, material, [x, height / 2, z], { collider: true });
   box(width + 0.5, 0.42, depth + 0.5, cityTrim, [x, height + 0.2, z]);
@@ -1364,8 +1375,26 @@ function addCityBuilding(x, z, width, depth, height, material, seed) {
       const wx = x - width / 2 + (col + 0.5) * width / columns;
       const lit = ((col * 7 + floorIndex * 11 + seed) % 6) === 0;
       const target = lit ? litFront : glassFront;
-      target.push([wx, y, z - depth / 2 - 0.065]);
-      target.push([wx, y, z + depth / 2 + 0.065]);
+      const frontZ = z - depth / 2 - 0.065;
+      const backZ = z + depth / 2 + 0.065;
+      target.push([wx, y, frontZ]);
+      target.push([wx, y, backZ]);
+      // Thin stone sills under the windows catch tiny highlights.
+      citySillPositions.push([wx, y - 0.91, frontZ - 0.06]);
+      citySillPositions.push([wx, y - 0.91, backZ + 0.06]);
+      // A few window AC compressors make apartment blocks feel occupied.
+      if ((col * 3 + floorIndex * 5 + seed) % 7 === 0) {
+        cityACPositions.push([wx, y - 0.93, frontZ - 0.30]);
+        if ((seed + col) % 2 === 0) cityACPositions.push([wx, y - 0.93, backZ + 0.30]);
+      }
+      // Occasional small balconies with deck plates, front rails, and side rails.
+      if (floorIndex > 0 && (col + seed) % 4 === 0 && floorIndex % 2 === 1) {
+        const balconyZ = frontZ - 0.52;
+        cityBalconyDecks.push([wx, y - 0.94, balconyZ]);
+        cityBalconyFrontRails.push([wx, y - 0.56, balconyZ - 0.30]);
+        cityBalconySideRails.push([wx - 0.90, y - 0.56, balconyZ + 0.04]);
+        cityBalconySideRails.push([wx + 0.90, y - 0.56, balconyZ + 0.04]);
+      }
     }
   }
   for (const side of [-1, 1]) {
@@ -1380,6 +1409,15 @@ function addCityBuilding(x, z, width, depth, height, material, seed) {
   addInstancedBoxes(windowWidth, 1.62, 0.11, cityGlass, glassFront);
   addInstancedBoxes(windowWidth, 1.62, 0.11, cityWindowLit, litFront);
   addInstancedBoxes(0.11, 1.55, 1.45, cityGlass, sideWindows);
+
+  // Fire escapes are reserved for a few facades to avoid visual repetition.
+  if (seed % 4 === 0) {
+    const escapeZ = z - depth / 2 - 0.24;
+    cityFireEscapeRails.push([x - 0.82, height * 0.42, escapeZ], [x + 0.82, height * 0.42, escapeZ]);
+    for (let rung = 0; rung < Math.min(13, Math.floor(height / 2.4)); rung += 1) {
+      cityFireEscapeRungs.push([x, 1.1 + rung * 1.15, escapeZ - 0.035]);
+    }
+  }
 
   // A restrained ground-floor storefront gives each block a street-level scale.
   box(width * 0.48, 2.35, 0.16, cityTrim, [x, 1.45, z - depth / 2 - 0.12]);
@@ -1408,6 +1446,15 @@ for (let row = 0; row < expandedCityRows.length; row += 1) {
     addCityBuilding(expandedCityColumns[col], expandedCityRows[row], width, depth, height, material, expandedBuildingSeed++);
   }
 }
+
+// One draw-call batch per architectural detail category keeps the extra geometry cheap.
+addInstancedBoxes(1.10, 0.28, 0.42, cityACMaterial, cityACPositions);
+addInstancedBoxes(1.85, 0.075, 0.16, citySillMaterial, citySillPositions);
+addInstancedBoxes(1.95, 0.12, 0.74, cityBalconyMetal, cityBalconyDecks);
+addInstancedBoxes(1.95, 0.075, 0.075, cityBalconyMetal, cityBalconyFrontRails);
+addInstancedBoxes(0.075, 0.72, 0.74, cityBalconyMetal, cityBalconySideRails);
+addInstancedBoxes(0.06, 8.8, 0.07, cityBalconyMetal, cityFireEscapeRails);
+addInstancedBoxes(1.55, 0.055, 0.055, cityBalconyMetal, cityFireEscapeRungs);
 
 // Street trees and lamps add scale and visual rhythm without heavy assets.
 const treeTrunkMat = new THREE.MeshStandardMaterial({ color: 0x594331, roughness: 1 });
@@ -1908,12 +1955,17 @@ for (const [x, z, direction] of [[-9, 43, 1], [9, 63, -1], [-9, 63, 1], [9, 43, 
 }
 function updateTrafficSignalVisuals(dt) {
   trafficSignalCycle.phase = (trafficSignalCycle.phase + dt) % trafficSignalCycle.duration;
-  trafficSignalCycle.greenDirection = trafficSignalCycle.phase < 8 ? 1 :
-    trafficSignalCycle.phase < 10 ? 0 : -1;
+  trafficSignalCycle.greenDirection = trafficSignalCycle.phase < 7 ? 1 :
+    trafficSignalCycle.phase < 9 ? 0 :
+    trafficSignalCycle.phase < 16 ? -1 : 0;
+  const amberDirection = trafficSignalCycle.phase >= 7 && trafficSignalCycle.phase < 9 ? 1 :
+    trafficSignalCycle.phase >= 16 ? -1 : 0;
   for (const signal of signalLenses) {
-    const active = signal.color === 0 ? trafficSignalCycle.greenDirection !== signal.direction :
-      signal.color === 1 ? trafficSignalCycle.phase >= 8 && trafficSignalCycle.phase < 10 :
-      trafficSignalCycle.greenDirection === signal.direction;
+    const active = signal.color === 0
+      ? (amberDirection ? signal.direction !== amberDirection : signal.direction !== trafficSignalCycle.greenDirection)
+      : signal.color === 1
+        ? signal.direction === amberDirection
+        : trafficSignalCycle.greenDirection === signal.direction;
     const materials = [redSignalMaterial, amberSignalMaterial, greenSignalMaterial];
     materials[signal.color].emissiveIntensity = active ? 2.0 : 0.14;
   }

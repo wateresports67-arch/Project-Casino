@@ -2,7 +2,7 @@
 
 A downloadable Windows desktop **third-person open-world city roleplay game** built with Electron and Three.js. It uses original fictional city scenery and character assets, with a luxury resort as one location inside the wider city.
 
-## Current features (v0.10.6)
+## Current features (v0.10.7)
 
 - Third-person over-the-shoulder camera by default; press **V** to toggle first person
 - Drivable GT3 RS-inspired sports car: approach and press **E** to enter or exit; use **W/S** to drive/reverse, **A/D** to steer, and **Space** to brake; a compact live MPH/gear display appears while driving
@@ -12,6 +12,7 @@ A downloadable Windows desktop **third-person open-world city roleplay game** bu
 - Six additional sidewalk pedestrians with their own walking routes and dialogue
 - Three glass bus shelters with route signs, benches, and street furniture
 - A timed two-way traffic-light cycle; cars slow and stop for red signals
+- Apartment-building details: window ledges, air-conditioning units, occasional balconies, and fire escapes
 - Subtle wind movement in street trees and day/night-responsive car lights
 - More city detail: manhole covers, drains, hydrants, bollards, utility lines, rooftop HVAC equipment, and storefront signs
 - Controller movement and right-stick camera look, with remappable action buttons and adjustable stick deadzone
