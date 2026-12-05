@@ -192,6 +192,10 @@ document.querySelector('#pause-return-title').addEventListener('click', () => {
 });
 const locationLabel = document.querySelector('#location-label');
 const weatherIndicator = document.querySelector('#weather-indicator');
+const cityMinimap = document.querySelector('#city-minimap');
+const cityMinimapContext = cityMinimap?.getContext('2d');
+let cityMinimapEnabled = localStorage.getItem('projectGtaXMinimap') !== 'off';
+let cityMinimapClock = 0;
 const fpsCounter = document.querySelector('#fps-counter');
 const hud = document.querySelector('#hud');
 const viewModeLabel = document.querySelector('#view-mode-label');
@@ -2591,7 +2595,101 @@ function collidesAt(x, z, radius = player.radius) {
 
 function updateLocation() {
   const p = player.position;
-  const found = roomMarkers.find(r => p.x >= r.x1 && p.x <= r.x2 && p.z >= r.z1 && p.z <= r.z2);
+  
+function updateCityMinimap(dt) {
+  if (!cityMinimap || !cityMinimapContext) return;
+  const visible = controls.isLocked && hud.classList.contains('active') &&
+    player.position.z >= 29.6 && cityMinimapEnabled;
+  cityMinimap.hidden = !visible;
+  if (!visible) return;
+  cityMinimapClock += dt;
+  if (cityMinimapClock < 0.12) return;
+  cityMinimapClock = 0;
+
+  const ctx = cityMinimapContext;
+  const width = cityMinimap.width;
+  const height = cityMinimap.height;
+  const scaleX = width / 520;
+  const scaleZ = height / 430;
+  const mapX = x => (x + 260) * scaleX;
+  const mapZ = z => (z + 15) * scaleZ;
+  ctx.clearRect(0, 0, width, height);
+  ctx.fillStyle = '#10181e';
+  ctx.fillRect(0, 0, width, height);
+
+  // Draw the main boulevard and the wider street grid.
+  ctx.fillStyle = '#4a535a';
+  for (const z of [53, 150, 250, 350]) ctx.fillRect(mapX(-260), mapZ(z - (z === 53 ? 8 : 6)), width, (z === 53 ? 16 : 12) * scaleZ);
+  for (const x of [0, -200, -120, 120, 200]) ctx.fillRect(mapX(x - (x === 0 ? 7 : 6)), mapZ(-15), (x === 0 ? 14 : 12) * scaleX, height);
+  ctx.fillStyle = 'rgba(206,214,214,.35)';
+  for (const z of [53, 150, 250, 350]) {
+    ctx.fillRect(mapX(-260), mapZ(z) - 0.65, width, 1.1);
+  }
+
+  // Building footprints and pocket parks.
+  ctx.fillStyle = '#59636a';
+  for (const [x, z, w, d] of cityBlocks) {
+    ctx.fillRect(mapX(x - w / 2), mapZ(z - d / 2), w * scaleX, d * scaleZ);
+  }
+  for (let row = 0; row < expandedCityRows.length; row += 1) {
+    for (let col = 0; col < expandedCityColumns.length; col += 1) {
+      const x = expandedCityColumns[col], z = expandedCityRows[row];
+      const w = 27 + (col % 3) * 3, d = 28 + (row % 2) * 4;
+      ctx.fillRect(mapX(x - w / 2), mapZ(z - d / 2), w * scaleX, d * scaleZ);
+    }
+  }
+  ctx.fillStyle = '#47694b';
+  for (const park of parkPatches) {
+    ctx.fillRect(mapX(park.x - park.width / 2), mapZ(park.z - park.depth / 2), park.width * scaleX, park.depth * scaleZ);
+  }
+
+  // The repair shop and active delivery destination use distinct map symbols.
+  ctx.fillStyle = '#d8b46e';
+  ctx.fillRect(mapX(vehicleRepairBay.x) - 2.2, mapZ(vehicleRepairBay.z) - 2.2, 4.4, 4.4);
+  if (cityMission.active) {
+    const mx = mapX(cityMission.target.x), mz = mapZ(cityMission.target.z);
+    ctx.beginPath(); ctx.arc(mx, mz, 5, 0, Math.PI * 2);
+    ctx.fillStyle = '#54c4ed'; ctx.fill();
+    ctx.strokeStyle = '#e4f8ff'; ctx.lineWidth = 1.2; ctx.stroke();
+  }
+
+  // Nearby traffic and pedestrians are shown as small moving blips.
+  for (const car of cityTraffic) {
+    const x = mapX(car.group.position.x), z = mapZ(car.group.position.z);
+    ctx.fillStyle = '#d2a36b';
+    ctx.fillRect(x - 1.7, z - 1.7, 3.4, 3.4);
+  }
+  for (const actor of ambientActors) {
+    if (actor.role !== 'pedestrian') continue;
+    const x = mapX(actor.group.position.x), z = mapZ(actor.group.position.z);
+    ctx.fillStyle = '#b5c4bd';
+    ctx.beginPath(); ctx.arc(x, z, 1.5, 0, Math.PI * 2); ctx.fill();
+  }
+
+  // The player arrow rotates to match character/car heading.
+  const px = mapX(player.position.x), pz = mapZ(player.position.z);
+  ctx.save();
+  ctx.translate(px, pz);
+  ctx.rotate(-avatar.rotation.y);
+  ctx.beginPath();
+  ctx.moveTo(0, -7.5); ctx.lineTo(-4.6, 5.1); ctx.lineTo(0, 3.1); ctx.lineTo(4.6, 5.1);
+  ctx.closePath();
+  ctx.fillStyle = vehicle.occupied ? '#f3c36d' : '#f4f4ed';
+  ctx.fill();
+  ctx.strokeStyle = '#152028'; ctx.lineWidth = 1.4; ctx.stroke();
+  ctx.restore();
+
+  // North marker and frame.
+  ctx.fillStyle = 'rgba(238,242,240,.75)';
+  ctx.font = 'bold 10px Arial';
+  ctx.textAlign = 'right';
+  ctx.fillText('N', width - 9, 14);
+  ctx.strokeStyle = 'rgba(214,227,229,.35)';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(0.5, 0.5, width - 1, height - 1);
+}
+
+const found = roomMarkers.find(r => p.x >= r.x1 && p.x <= r.x2 && p.z >= r.z1 && p.z <= r.z2);
   locationLabel.textContent = found ? found.name : 'THE OUTER CITY';
   if (pauseScreen?.classList.contains('visible')) syncPauseMenu();
 }
@@ -3785,6 +3883,12 @@ window.addEventListener('keydown', (event) => {
     controls.unlock();
     return;
   }
+  if (event.code === 'KeyM' && !event.repeat && controls.isLocked) {
+    cityMinimapEnabled = !cityMinimapEnabled;
+    try { localStorage.setItem('projectGtaXMinimap', cityMinimapEnabled ? 'on' : 'off'); } catch { /* local saves may be disabled */ }
+    event.preventDefault();
+    return;
+  }
   if (event.code === 'KeyG' && !event.repeat && controls.isLocked) {
     cycleWeatherMode();
     event.preventDefault();
@@ -3895,6 +3999,7 @@ function animate(timestamp = 0) {
     arcadePointer.style.left = `${(arcadePosition * 100).toFixed(2)}%`;
   }
   updateLocation();
+  updateCityMinimap(dt);
   renderer.render(scene, camera);
 
   frameCount++;

@@ -1174,3 +1174,23 @@ h2 { font-size: 54px; }
   .weather-indicator { top:14px; right:12px; font-size:7px; }
   .bottom-left#help-hint { white-space:normal; max-width:calc(100vw - 24px); line-height:1.7; }
 }
+
+/* 0.10.14 live city radar. */
+.city-minimap {
+  position:absolute;
+  left:26px;
+  bottom:68px;
+  width:214px;
+  height:154px;
+  border:1px solid rgba(221,232,233,.28);
+  border-radius:4px;
+  background:rgba(8,14,18,.84);
+  box-shadow:0 12px 30px rgba(0,0,0,.32);
+  pointer-events:none;
+  image-rendering:auto;
+  opacity:.95;
+}
+.city-minimap[hidden] { display:none; }
+@media(max-width:760px) {
+  .city-minimap { left:14px; bottom:68px; width:164px; height:118px; }
+}

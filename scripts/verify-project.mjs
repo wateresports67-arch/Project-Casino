@@ -14,7 +14,7 @@ const main = read('src/main.js');
 const css = read('src/style.css');
 
 if (pkg.name !== 'project-gta-x') errors.push('package.json name must be project-gta-x.');
-if (pkg.version !== '0.10.13') errors.push(`Expected package version 0.10.13, found ${pkg.version}.`);
+if (pkg.version !== '0.10.14') errors.push(`Expected package version 0.10.14, found ${pkg.version}.`);
 if (pkg.main !== 'electron/main.cjs') errors.push('Electron entry point is missing or incorrect.');
 
 const ids = [...html.matchAll(/\bid=["']([^"']+)["']/g)].map(match => match[1]);
@@ -24,7 +24,7 @@ const idSet = new Set(ids);
 if (!html.includes('GTA X Roleplay logo') || !html.includes('mir-s3-cdn-cf.behance.net/projects/404/')) errors.push('Supplied GTA X Roleplay logo is not wired into the HTML.');
 if (!main.includes('new THREE.FogExp2(0x8eabc0, 0.0025)')) errors.push('Atmospheric exponential fog setup is missing.');
 if (!css.includes('pause-map-frame { order: 2; }') || !css.includes('pause-map-details {\n  order: 1;')) errors.push('Right-side map and left-side pause details layout is missing.');
-if (!html.includes('data-pause-tab="settings"') || !html.includes('data-pause-tab="game"') || !html.includes('data-pause-tab="online"') || !css.includes('.pause-map-layout') || !css.includes('.pause-map-frame { order: 2; }') || !html.includes('pause-footer-version">VERSION 0.10.13')) errors.push('Map-led cinematic pause interface is incomplete.');
+if (!html.includes('data-pause-tab="settings"') || !html.includes('data-pause-tab="game"') || !html.includes('data-pause-tab="online"') || !css.includes('.pause-map-layout') || !css.includes('.pause-map-frame { order: 2; }') || !html.includes('pause-footer-version">VERSION 0.10.14')) errors.push('Map-led cinematic pause interface is incomplete.');
 if (!css.includes('PROJECT GTA X 0.10.8 — vehicle dynamics and body-condition HUD.')) errors.push('Vehicle condition HUD styling is missing.');
 if (!html.includes('id="loading-artwork"') || !html.includes('id="loading-progress"') || !main.includes('showStoryLoading(60000)') || !main.includes('LOADING STORY MODE')) errors.push('60-second cinematic story loading sequence is incomplete.');
 if (!html.includes('start-screen-shade') || !html.includes('start-online-panel') || !html.includes('ENTER STORY MODE')) errors.push('Cinematic title screen layout is incomplete.');
@@ -41,6 +41,9 @@ if (!main.includes('function updateVehicleSignalLights') || !main.includes('vehi
 if (!main.includes('function ensureVehicleAudio') || !main.includes('function updateVehicleAudio') || !main.includes('playVehicleImpactSound')) errors.push('Synthesized engine, tire, and impact audio is missing.');
 if (!main.includes('wheel.userData.compression') || !main.includes('const springTarget =') || !main.includes('outsideLoad')) errors.push('Independent spring-damper wheel suspension is missing.');
 if (!main.includes('function updateWeatherVisuals') || !main.includes('rainDropCount') || !main.includes('weatherState.mode')) errors.push('Dynamic clear/overcast/rain weather system is missing.');
+if (!main.includes('function updateCityMinimap') || !main.includes('cityMission.active') || !main.includes('cityMinimapEnabled')) errors.push('Live city minimap and marker system is missing.');
+if (!html.includes('id="city-minimap"') || !main.includes("event.code === 'KeyM'")) errors.push('Minimap canvas or toggle key is missing.');
+
 if (!main.includes('cityAsphalt.roughness =') || !main.includes('weatherGrip')) errors.push('Wet road appearance and reduced wet-weather tyre grip are missing.');
 if (!html.includes('id="weather-indicator"') || !main.includes("event.code === 'KeyG'")) errors.push('Weather HUD or weather-cycle key is missing.');
 

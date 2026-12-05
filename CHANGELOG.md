@@ -1,3 +1,9 @@
+## 0.10.14 — Live city minimap
+
+- Added a compact top-down city radar with the street grid, building footprints, parks, traffic, pedestrians, player heading, repair shop, and active delivery marker.
+- The minimap is shown outdoors while exploring and can be toggled with **M**; the preference is saved.
+- Map drawing is throttled to about eight updates per second to keep the main render loop light.
+
 ## 0.10.13 — Dynamic weather and wet-road handling
 
 - Added clear, overcast, and rainy weather modes, saved between sessions and cycled with **G**.
