@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.9.1 — Project GTA X rebrand
+- Renamed the game, desktop product, window title, and Windows installer to Project GTA X.
+- Added the supplied GTA X Roleplay logo to the title screen, HUD, pause menu, and loading screen.
+- Updated installer workflow metadata, app package metadata, and structural verification for version 0.9.1.
+- Kept the existing Electron application ID so this rebrand does not create a second Windows installation identity.
+
+# Changelog
+
 ## 0.9.0 — Classic pause menu
 - Added a full-screen pause interface with MAP, BRIEF, STATS, ONLINE, SETTINGS, and GAME tabs.
 - Added a custom resort directory map with a live player-position marker.
@@ -11,7 +19,7 @@
 
 
 ## 0.8.0 — Living casino floor and cinematic presentation
-- Added a cinematic RyZe Studios splash, loading artwork rotation, and Project Casino title screen using the five supplied Joe Frumple reference images.
+- Added a cinematic RyZe Studios splash, loading artwork rotation, and Project GTA X title screen using the five supplied Joe Frumple reference images.
 - Added three staffed dealer positions and 12 seated guests around the decorative roulette displays.
 - Retained six walking guests/staff and improved the shared NPC rig with seated poses, idle breathing, head turns, table-watching gestures, and dealer presentation motions.
 - Added named NPC interactions: approach within range and press E to hear a contextual line.
@@ -42,9 +50,9 @@
 - Added electron-updater and a GitHub Actions Windows release workflow.
 - Preserved NSIS desktop and Start Menu shortcut configuration.
 
-## 0.3.0 — Project Casino
-- Renamed the desktop product, window title, installer, and shortcut to Project Casino.
-- Added Project Casino logo assets in SVG, PNG, and ICO formats.
+## 0.3.0 — Project GTA X
+- Renamed the desktop product, window title, installer, and shortcut to Project GTA X.
+- Added Project GTA X logo assets in SVG, PNG, and ICO formats.
 - Added an online multiplayer lobby with player names, room creation, room-code joining, and copy-code support.
 - Added a room-based WebSocket server with up to 12 players per room, movement validation, packet-size limits, and rate limiting.
 - Added remote player avatars, name tags, interpolation, and movement animations.
