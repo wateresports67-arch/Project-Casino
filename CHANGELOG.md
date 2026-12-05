@@ -20,8 +20,8 @@
 ## 0.9.2 — Project GTA X rebrand and arcade cleanup
 - Renamed the game, desktop product, window title, and Windows installer to Project GTA X.
 - Added the supplied GTA X Roleplay logo to the title screen, HUD, pause menu, and loading screen.
-- Updated installer workflow metadata, app package metadata, and structural verification for version 0.9.1.
-- Kept the existing Electron application ID so this rebrand does not create a second Windows installation identity.
+- Updated installer workflow metadata, app package metadata, and structural verification for the Project GTA X rebrand.
+- Assigned the Project GTA X Electron application ID in v0.9.3 so future installs use the new product identity.
 - Replaced the old credit-based chance-game panel with a timing challenge that records a personal-best score only.
 - Added the first locally-built drivable city sedan with smooth throttle, steering, reverse, braking, camera follow, and obstacle collision checks.
 - Added four animated original city pedestrians and vehicle yielding so the sedan slows when a pedestrian is in its path.
