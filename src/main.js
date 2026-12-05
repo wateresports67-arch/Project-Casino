@@ -226,6 +226,11 @@ let settingsReturnScreen = 'start';
 let lastRenderAt = 0;
 let updateAvailable = false;
 let sessionStartedAt = 0;
+let casinoPanelOpen = false;
+let casinoCredits = 1000;
+let blackjackState = null;
+let activeCasinoGame = 'roulette';
+
 
 // Multiplayer shares exploration positions only. Roulette and other casino props remain decorative scenery.
 const network = {
@@ -1915,6 +1920,115 @@ if (window.projectCasino?.onUpdateStatus) window.projectCasino.onUpdateStatus(da
 syncSettingsUI();
 applyGameSettings();
 
+
+const casinoPanel = document.querySelector('#casino-panel');
+const casinoCreditsLabel = document.querySelector('#casino-credits');
+function refreshCasinoCredits(){ casinoCreditsLabel.textContent = casinoCredits.toLocaleString('en-US'); }
+function openCasinoPanel(){
+  if (!casinoPanel || casinoPanelOpen) return;
+  casinoPanelOpen = true;
+  keys.clear();
+  controls.unlock();
+  casinoPanel.classList.add('visible');
+  casinoPanel.setAttribute('aria-hidden','false');
+  refreshCasinoCredits();
+}
+function closeCasinoPanel(){
+  if (!casinoPanelOpen) return;
+  casinoPanelOpen = false;
+  casinoPanel.classList.remove('visible');
+  casinoPanel.setAttribute('aria-hidden','true');
+  if (document.visibilityState === 'visible') controls.lock();
+}
+function showCasinoGame(name){
+  activeCasinoGame=name;
+  document.querySelectorAll('.casino-tab').forEach(tab=>tab.classList.toggle('active',tab.dataset.casinoGame===name));
+  document.querySelectorAll('.casino-game').forEach(page=>page.classList.toggle('active',page.dataset.casinoPage===name));
+}
+function drawCard(){
+  const ranks=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+  return ranks[Math.floor(Math.random()*ranks.length)];
+}
+function cardValue(cards){
+  let total=0, aces=0;
+  for(const card of cards){ if(card==='A'){total+=11;aces++;} else if(['K','Q','J'].includes(card)) total+=10; else total+=Number(card); }
+  while(total>21 && aces>0){total-=10;aces--;}
+  return total;
+}
+function renderBlackjack(){
+  const dealer=blackjackState?.dealer||[], playerCards=blackjackState?.player||[];
+  document.querySelector('#dealer-cards').textContent=dealer.join('  ')||'—';
+  document.querySelector('#player-cards').textContent=playerCards.join('  ')||'—';
+  document.querySelector('#dealer-total').textContent=dealer.length?String(cardValue(dealer)):'';
+  document.querySelector('#player-total').textContent=playerCards.length?String(cardValue(playerCards)):'';
+  document.querySelector('#blackjack-hit').disabled=!blackjackState?.active;
+  document.querySelector('#blackjack-stand').disabled=!blackjackState?.active;
+}
+function finishBlackjack(message, payout=0){
+  if(!blackjackState) return;
+  blackjackState.active=false;
+  casinoCredits+=payout;
+  refreshCasinoCredits();
+  renderBlackjack();
+  document.querySelector('#blackjack-message').textContent=message+(payout?' You won '+payout+' credits.':'');
+}
+document.querySelector('#casino-close')?.addEventListener('click',closeCasinoPanel);
+document.querySelectorAll('.casino-tab').forEach(tab=>tab.addEventListener('click',()=>showCasinoGame(tab.dataset.casinoGame)));
+document.querySelector('#casino-reset')?.addEventListener('click',()=>{casinoCredits=1000;refreshCasinoCredits();document.querySelector('#roulette-message').textContent='Credits reset to 1,000.';});
+document.querySelectorAll('[data-roulette-bet]').forEach(button=>button.addEventListener('click',()=>{
+  if(casinoCredits<25){document.querySelector('#roulette-message').textContent='Not enough credits. Reset your free-play balance.';return;}
+  casinoCredits-=25;
+  const n=Math.floor(Math.random()*37);
+  const color=n===0?'green':([1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36].includes(n)?'red':'black');
+  const bet=button.dataset.rouletteBet;
+  const payout=color===bet?(color==='green'?350:50):0;
+  casinoCredits+=payout;
+  document.querySelector('#roulette-result').textContent=String(n);
+  document.querySelector('#roulette-result').style.background=color==='green'?'#23654b':color==='red'?'#9e3434':'#17191d';
+  document.querySelector('#roulette-message').textContent=payout?'It is '+color.toUpperCase()+' '+n+' — you won '+payout+' credits!':'It is '+color.toUpperCase()+' '+n+' — no win this spin.';
+  refreshCasinoCredits();
+}));
+document.querySelector('#slots-spin')?.addEventListener('click',()=>{
+  if(casinoCredits<10){document.querySelector('#slots-message').textContent='Not enough credits. Reset your free-play balance.';return;}
+  casinoCredits-=10;
+  const symbols=['★','♦','♣','7','♠','♥'];
+  const result=Array.from({length:3},()=>symbols[Math.floor(Math.random()*symbols.length)]);
+  document.querySelector('#slot-reels').innerHTML=result.map(symbol=>'<span>'+symbol+'</span>').join('');
+  const payout=result.every(symbol=>symbol===result[0])?50:0;
+  casinoCredits+=payout;
+  document.querySelector('#slots-message').textContent=payout?'Three matching symbols! You won 50 credits.':'No match this time.';
+  refreshCasinoCredits();
+});
+document.querySelector('#blackjack-deal')?.addEventListener('click',()=>{
+  if(casinoCredits<25){document.querySelector('#blackjack-message').textContent='Not enough credits. Reset your free-play balance.';return;}
+  casinoCredits-=25;
+  blackjackState={player:[drawCard(),drawCard()],dealer:[drawCard(),drawCard()],active:true};
+  renderBlackjack();
+  document.querySelector('#blackjack-message').textContent='Your move: hit or stand.';
+  if(cardValue(blackjackState.player)===21) finishBlackjack('Blackjack!',50);
+  refreshCasinoCredits();
+});
+document.querySelector('#blackjack-hit')?.addEventListener('click',()=>{
+  if(!blackjackState?.active)return;
+  blackjackState.player.push(drawCard());
+  renderBlackjack();
+  const total=cardValue(blackjackState.player);
+  if(total>21) finishBlackjack('Bust — dealer wins.');
+  else if(total===21) document.querySelector('#blackjack-message').textContent='21! Stand to finish the hand.';
+});
+document.querySelector('#blackjack-stand')?.addEventListener('click',()=>{
+  if(!blackjackState?.active)return;
+  while(cardValue(blackjackState.dealer)<17) blackjackState.dealer.push(drawCard());
+  const p=cardValue(blackjackState.player), d=cardValue(blackjackState.dealer);
+  if(d>21||p>d) finishBlackjack('You win!',50);
+  else if(p===d) finishBlackjack('Push — your 25 credits are returned.',25);
+  else finishBlackjack('Dealer wins.');
+});
+document.addEventListener('keydown',event=>{
+  if(!casinoPanelOpen)return;
+  if(event.code==='Escape'){event.preventDefault();closeCasinoPanel();}
+});
+
 function startExploring() {
   if (!sessionStartedAt) sessionStartedAt = performance.now();
   controls.lock();
@@ -1932,6 +2046,7 @@ controls.addEventListener('unlock', () => {
   keys.clear();
   npcInteractionHint?.classList.remove('visible');
   hud.classList.remove('active');
+  if (casinoPanelOpen) return;
   if (document.visibilityState !== 'visible') return;
   if (player.position.y >= 0) {
     setPauseTab('map');
@@ -1992,6 +2107,12 @@ window.addEventListener('keydown', (event) => {
   if (event.code === 'KeyE' && !event.repeat && controls.isLocked) {
     if (interactWithNearestNpc()) {
       event.preventDefault();
+      return;
+    }
+    const casinoZone = roomMarkers.find(zone => zone.name === 'THE CASINO FLOOR');
+    if (casinoZone && player.position.x >= casinoZone.x1 && player.position.x <= casinoZone.x2 && player.position.z >= casinoZone.z1 && player.position.z <= casinoZone.z2) {
+      event.preventDefault();
+      openCasinoPanel();
       return;
     }
   }
