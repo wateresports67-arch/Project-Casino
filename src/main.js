@@ -1490,7 +1490,7 @@ function updateEnvironment(dt) {
   cityWindowLit.emissiveIntensity = 0.16 + (1 - daylight) * 0.48;
   lampGlow.emissiveIntensity = 0.62 + (1 - daylight) * 1.05;
   vehicleLamp.emissiveIntensity = (0.35 + (1 - daylight) * 2.15) * Math.max(0.28, 1 - vehicle.damage * 0.006);
-  vehicleTailLamp.emissiveIntensity = 0.45 + (1 - daylight) * 1.10 + (vehicle.braking || vehicle.handbrake ? 0.85 : 0);
+  vehicleTailLamp.emissiveIntensity = 0.45 + (1 - daylight) * 1.10 + (vehicle.occupied && (vehicle.braking || vehicle.handbrake) ? 0.85 : 0);
 }
 const swayingTreeCrowns = [];
 for (const side of [-1, 1]) {
@@ -1818,6 +1818,22 @@ for (const side of [-1, 1]) {
 
 // Ordinary traffic keeps the original sedan silhouette.
 const trafficVehiclePrototype = drivableVehicleGroup.clone(true);
+
+// GT3 RS front/rear turn indicators and reverse lights, separate from AI traffic.
+const vehicleIndicatorLeftMaterial = new THREE.MeshStandardMaterial({
+  color: 0x8b4a12, emissive: 0xb35a0a, emissiveIntensity: 0.04, roughness: 0.58
+});
+const vehicleIndicatorRightMaterial = vehicleIndicatorLeftMaterial.clone();
+const vehicleReverseLampMaterial = new THREE.MeshStandardMaterial({
+  color: 0xd8e2df, emissive: 0xb8d4e8, emissiveIntensity: 0.04, roughness: 0.44
+});
+for (const side of [-1, 1]) {
+  const indicatorMaterial = side < 0 ? vehicleIndicatorLeftMaterial : vehicleIndicatorRightMaterial;
+  addVehiclePart(new THREE.SphereGeometry(0.085, 12, 10), indicatorMaterial, [side * 0.91, 0.84, -2.38]);
+  addVehiclePart(new THREE.SphereGeometry(0.085, 12, 10), indicatorMaterial, [side * 0.91, 0.84, 2.40]);
+  addVehiclePart(new THREE.BoxGeometry(0.15, 0.075, 0.035), vehicleReverseLampMaterial, [side * 0.25, 0.76, 2.405]);
+}
+const trafficChrome
 const trafficChrome = new THREE.MeshStandardMaterial({ color: 0x8d9aa1, metalness: 0.78, roughness: 0.28 });
 const trafficRubberTrim = new THREE.MeshStandardMaterial({ color: 0x0d1216, roughness: 0.9 });
 const trafficPlateMat = new THREE.MeshStandardMaterial({ color: 0xd9ded9, roughness: 0.7 });
@@ -1961,7 +1977,7 @@ const vehicle = {
   bodyPitch: 0, bodyRoll: 0,
   damage: THREE.MathUtils.clamp(Number(localStorage.getItem('projectGtaXVehicleDamage')) || 0, 0, 100),
   hitCooldown: 0, impactShake: 0, braking: false, handbrake: false,
-  rpm: 850, gear: 'N', skidTimer: 0,
+  rpm: 850, gear: 'N', skidTimer: 0, indicator: 0, indicatorClock: 0,
   maxForwardSpeed: 44, maxReverseSpeed: 10
 };
 function updateVehicleDamageVisuals() {
@@ -2004,6 +2020,16 @@ function repairPlayerVehicle() {
   vehicle.damage = 0; vehicle.speed = 0; vehicle.lateralSpeed = 0; vehicle.hitCooldown = 0;
   try { localStorage.setItem('projectGtaXVehicleDamage', '0'); } catch { /* local saves may be unavailable */ }
   updateVehicleDamageVisuals(); syncVehicleConditionUI(); return true;
+}
+
+function updateVehicleSignalLights(dt) {
+  vehicle.indicatorClock = (vehicle.indicatorClock + dt) % 0.9;
+  const blinkOn = vehicle.indicatorClock < 0.43;
+  const leftActive = vehicle.occupied && blinkOn && (vehicle.indicator === 1 || vehicle.indicator === 2);
+  const rightActive = vehicle.occupied && blinkOn && (vehicle.indicator === -1 || vehicle.indicator === 2);
+  vehicleIndicatorLeftMaterial.emissiveIntensity = leftActive ? 2.2 : 0.04;
+  vehicleIndicatorRightMaterial.emissiveIntensity = rightActive ? 2.2 : 0.04;
+  vehicleReverseLampMaterial.emissiveIntensity = vehicle.occupied && vehicle.speed < -0.35 ? 1.8 : 0.04;
 }
 
 // A circular instanced buffer stores tyre marks without allocating a mesh per skid.
@@ -2377,6 +2403,9 @@ function exitDrivableVehicle() {
   vehicle.speed = 0;
   vehicle.lateralSpeed = 0;
   vehicle.steering = 0;
+  vehicle.braking = false;
+  vehicle.handbrake = false;
+  vehicle.indicator = 0;
   const offsets = [
     [1.55, 0, 0],
     [-1.55, 0, 0],
@@ -2464,20 +2493,20 @@ function updateVehicleDriving(dt, pad, leftX, leftY) {
     Math.hypot(vehicleNextPosition.x - car.group.position.x, vehicleNextPosition.z - car.group.position.z) < 2.9
   );
   const blockedByTraffic = Boolean(trafficContact);
+  const cornerOnlyContact = blockedCombined && !blockedX && !blockedZ && !blockedByTraffic;
   const hardContact = blockedX || blockedZ || blockedCombined || blockedByTraffic;
   const impactSpeed = Math.hypot(vehicle.speed, vehicle.lateralSpeed) +
     (trafficContact ? Math.abs(trafficContact.currentSpeed || trafficContact.speed) * 0.38 : 0);
   if (!pedestrianAhead && !hardContact) vehicle.group.position.copy(vehicleNextPosition);
   else {
     if (hardContact) applyVehicleImpact(impactSpeed, blockedX || blockedByTraffic ? 'side' : (vehicle.speed >= 0 ? 'front' : 'rear'));
-    if (!pedestrianAhead && !blockedX && !blockedByTraffic) vehicle.group.position.x = vehicleNextPosition.x;
-    if (!pedestrianAhead && !blockedZ && !blockedByTraffic) vehicle.group.position.z = vehicleNextPosition.z;
+    if (!pedestrianAhead && !blockedX && !blockedByTraffic && !cornerOnlyContact) vehicle.group.position.x = vehicleNextPosition.x;
+    if (!pedestrianAhead && !blockedZ && !blockedByTraffic && !cornerOnlyContact) vehicle.group.position.z = vehicleNextPosition.z;
     if (pedestrianAhead && !hardContact) vehicle.speed = THREE.MathUtils.damp(vehicle.speed, 0, 18, dt);
     if (blockedX || blockedByTraffic || blockedCombined) vehicle.lateralSpeed = THREE.MathUtils.damp(vehicle.lateralSpeed, 0, 13, dt);
-    if (blockedZ || blockedByTraffic || blockedCombined) vehicle.speed = THREE.MathUtils.damp(vehicle.speed, 0, 17, dt);
+    if (blockedZ || blockedByTraffic || cornerOnlyContact) vehicle.speed = THREE.MathUtils.damp(vehicle.speed, 0, 17, dt);
   }
   vehicle.hitCooldown = Math.max(0, vehicle.hitCooldown - dt);
-  vehicle.impactShake = THREE.MathUtils.damp(vehicle.impactShake, 0, 14, dt);
   const longitudinalAcceleration = THREE.MathUtils.clamp((vehicle.speed - (vehicle.previousSpeed ?? 0)) / Math.max(dt, 0.001), -12, 12);
   vehicle.previousSpeed = vehicle.speed;
   const targetPitch = THREE.MathUtils.clamp(-longitudinalAcceleration * 0.0018 + (braking ? 0.026 : 0), -0.045, 0.055);
@@ -2895,9 +2924,19 @@ window.addEventListener('beforeunload', () => {
   }
 });
 
+function applyVehicleCameraShake(dt) {
+  const shake = vehicle.impactShake;
+  if (vehicle.occupied && shake > 0.001 && !gameSettings.reduceShake) {
+    camera.position.x += Math.sin(clock.elapsedTime * 72) * shake;
+    camera.position.y += Math.cos(clock.elapsedTime * 63) * shake * 0.45;
+  }
+  vehicle.impactShake = THREE.MathUtils.damp(vehicle.impactShake, 0, 14, dt);
+}
+
 function updateCameraRig(dt) {
   if (cameraMode === 'firstPerson') {
     camera.position.set(player.position.x, player.position.y + (vehicle.occupied ? 1.36 : player.height), player.position.z);
+    applyVehicleCameraShake(dt);
     return;
   }
 
@@ -2949,11 +2988,7 @@ function updateCameraRig(dt) {
       camera.position.lerp(desiredCameraPosition, 1 - Math.exp(-10 * dt));
     }
   }
-  if (vehicle.impactShake > 0.001 && !gameSettings.reduceShake) {
-    const shake = vehicle.impactShake;
-    camera.position.x += Math.sin(clock.elapsedTime * 72) * shake;
-    camera.position.y += Math.cos(clock.elapsedTime * 63) * shake * 0.45;
-  }
+  applyVehicleCameraShake(dt);
 }
 
 function updateAmbientActors(dt) {
@@ -3501,6 +3536,16 @@ window.addEventListener('keydown', (event) => {
     controls.unlock();
     return;
   }
+  if (!event.repeat && controls.isLocked && vehicle.occupied &&
+      ['KeyZ', 'KeyX', 'KeyC'].includes(event.code)) {
+    vehicle.indicator = event.code === 'KeyZ'
+      ? (vehicle.indicator === 1 ? 0 : 1)
+      : event.code === 'KeyX'
+        ? (vehicle.indicator === -1 ? 0 : -1)
+        : (vehicle.indicator === 2 ? 0 : 2);
+    event.preventDefault();
+    return;
+  }
   if (event.code === 'KeyR' && !event.repeat && controls.isLocked && vehicle.occupied) {
     if (repairPlayerVehicle()) {
       npcInteractionHint.textContent = 'VEHICLE REPAIRED  ·  E EXIT';
@@ -3566,6 +3611,7 @@ function animate(timestamp = 0) {
   }
   updateEnvironment(dt);
   updateTrafficSignalVisuals(dt);
+  updateVehicleSignalLights(dt);
   for (const tree of swayingTreeCrowns) {
     const breeze = Math.sin(clock.elapsedTime * 0.72 + tree.phase);
     tree.mesh.rotation.z = breeze * 0.022;

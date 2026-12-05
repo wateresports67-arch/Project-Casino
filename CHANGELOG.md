@@ -1,3 +1,10 @@
+## 0.10.10 — Vehicle signals and collision polish
+
+- Fixed corner-only vehicle collisions so the car no longer advances diagonally into blocked geometry.
+- Fixed impact camera shake decay when leaving the car and prevented brake lights staying bright after exiting.
+- Added front/rear left and right turn indicators (**Z/X**), hazard lights (**C**), and automatic reverse lamps.
+- Updated in-car control hints and mobile wrapping.
+
 ## 0.10.9 — Driving feel, tachometer, and tyre feedback
 
 - Added instanced tyre skid marks when braking hard or sliding; old marks cycle through a fixed-size buffer for predictable performance.

@@ -1155,3 +1155,6 @@ h2 { font-size: 54px; }
 .vehicle-rpm-track i { display:block; height:100%; width:10%; background:#a9b7c2; transition:width 90ms linear,background 130ms ease; }
 .vehicle-rpm-track i[data-rpm="medium"] { background:#d3ad69; }
 .vehicle-rpm-track i[data-rpm="high"] { background:#bd6256; }
+
+/* 0.10.10 indicator and hazard-light controls. */
+.vehicle-controls-hint { white-space:normal; flex-wrap:wrap; justify-content:center; max-width:min(720px,calc(100vw - 24px)); line-height:1.7; }
