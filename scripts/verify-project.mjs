@@ -21,13 +21,15 @@ const ids = [...html.matchAll(/\bid=["']([^"']+)["']/g)].map(match => match[1]);
 const duplicates = ids.filter((id, index) => ids.indexOf(id) !== index);
 if (duplicates.length) errors.push(`Duplicate HTML IDs: ${[...new Set(duplicates)].join(', ')}`);
 const idSet = new Set(ids);
+if (!html.includes('GTA X Roleplay logo') || !html.includes('mir-s3-cdn-cf.behance.net/projects/404/')) errors.push('Supplied GTA X Roleplay logo is not wired into the HTML.');
+if (/casinoCredits|blackjackState|slots-spin|data-roulette-bet/.test(main + html)) errors.push('Legacy credit-based chance-game logic or controls remain.');
 for (const match of main.matchAll(/document\.querySelector\(['"]#([^'"]+)['"]\)/g)) {
   if (!idSet.has(match[1])) errors.push(`src/main.js queries missing #${match[1]}.`);
 }
 for (const required of [
   'pause-screen','pause-map-player-marker','pause-current-location','pause-session-time',
   'pause-copy-room','pause-return-title','pause-resume-map','pause-open-settings',
-  'resume-button','settings-screen','start-screen'
+  'resume-button','settings-screen','start-screen','arcade-panel','arcade-best','arcade-pointer','arcade-start','arcade-stop','arcade-close','arcade-message'
 ]) if (!idSet.has(required)) errors.push(`Missing required pause/game element #${required}.`);
 
 for (const required of [
