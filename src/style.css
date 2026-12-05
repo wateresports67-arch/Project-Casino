@@ -200,7 +200,7 @@ h2 { font-size: 54px; }
 .studio-wordmark-copy { display: flex; flex-direction: column; gap: 3px; text-align: left; }
 .studio-wordmark-copy strong { color: #f7ead6; font: 600 15px Georgia, serif; letter-spacing: .06em; }
 .studio-wordmark-copy small { color: #d9985e; font: 700 7px 'DM Sans', sans-serif; letter-spacing: .32em; }
-.start-card .title-logo { width: 49px; height: 49px; margin: 0 0 8px; border-radius: 11px; box-shadow: none; }
+.start-card .title-logo { width: 132px; height: 103px; max-width: 100%; object-fit: contain; object-position: left center; margin: 0 0 8px; border-radius: 8px; box-shadow: none; }
 .start-card .eyebrow { margin: 0 0 8px; text-align: left; font-size: 8px; }
 .start-card h1 { font-size: clamp(42px, 4.4vw, 66px); line-height: .88; }
 .start-card p { margin: 12px 0 14px; max-width: 430px; font-size: 11px; line-height: 1.5; }
@@ -221,7 +221,7 @@ h2 { font-size: 54px; }
 .loading-wordmark { margin: 0 0 38px; justify-content: flex-start; }
 .loading-wordmark .studio-monogram { width: 46px; height: 46px; font-size: 16px; }
 .loading-wordmark .studio-wordmark-copy strong { font-size: 19px; }
-.loading-logo-image { width: 64px; height: 64px; margin: 0 0 15px; border-radius: 13px; }
+.loading-logo-image { width: 94px; height: 74px; object-fit: contain; margin: 0 0 15px; border-radius: 8px; }
 .loading-game-title { color: #f4eee5; font: 500 clamp(36px, 4vw, 57px)/.92 Georgia, serif; letter-spacing: .07em; }
 .loading-game-title em { color: #ff9452; font-style: normal; }
 .loading-title { margin-top: 20px; color: rgba(242,235,222,.65); font-size: 9px; letter-spacing: .24em; }
@@ -507,3 +507,7 @@ h2 { font-size: 54px; }
   .pause-main { overflow:auto; }
   .pause-map-layout { grid-template-columns:1fr; }
 }
+
+/* GTA X supplied logo uses a wide horizontal lockup. */
+.brand-mark-image { object-fit: contain; }
+.pause-brand img { width: 58px; height: 46px; object-fit: contain; }
