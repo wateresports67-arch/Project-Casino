@@ -18,7 +18,7 @@ Project GTA X is configured for a Windows NSIS installer and in-app updates usin
 4. Push a version tag matching the package version, for example `v0.9.1`. GitHub Actions will build the NSIS installer and publish the release assets/`latest.yml` used by the updater.
 5. For the next update, increase `version` in `package.json` (for example `0.9.1` to `0.9.2`), commit/push, then push the matching tag `v0.9.2`.
 
-The updater does not magically host files: the GitHub repository and published release are required. Do not distribute an installer built before the repository owner is configured if you expect its update checker to find releases.
+The updater requires a published GitHub Release with the matching version tag and installer metadata. The regular Actions artifact is a downloadable build, not an automatic-update release.
 
 ## Local Windows build
 Run `BUILD_WINDOWS_EXE.bat`. The output is in `release/`. The NSIS installer creates the desktop and Start Menu shortcuts.

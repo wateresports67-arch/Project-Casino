@@ -4,13 +4,12 @@
 
 ## One-time setup
 
-1. Sign in to GitHub and create a repository named `Project-Casino`.
-2. Upload the complete contents of this project folder to that repository. Keep the `.github/workflows/build-installer.yml` file in its exact folder path; GitHub uses it to show the build button.
-3. Open the repository's **Actions** tab.
-4. Select **Build Project GTA X Windows Installer** in the left sidebar.
-5. Select **Run workflow**, keep the default branch selected, and press the green **Run workflow** button.
-6. Open the running workflow. When it finishes successfully, scroll to **Artifacts** and download `Project-GTA-X-Windows-Installer-v0.9.1`.
-7. Extract that artifact ZIP. It contains `Project GTA X Setup 0.9.1.exe`. Double-click it to install. The installer creates a desktop shortcut and Start Menu entry.
+1. Open the existing `wateresports67-arch/Project-Casino` repository.
+2. Open the repository's **Actions** tab.
+3. Select **Build Project GTA X Windows Installer** in the left sidebar.
+4. Select **Run workflow**, keep the default branch selected, and press the green **Run workflow** button.
+5. Open the running workflow. When it finishes successfully, scroll to **Artifacts** and download `Project-GTA-X-Windows-Installer-v0.9.1`.
+6. Extract that artifact ZIP. It contains `Project GTA X Setup 0.9.1.exe`. Double-click it to install. The installer creates a desktop shortcut and Start Menu entry.
 
 ## If the workflow fails
 

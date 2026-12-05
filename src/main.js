@@ -58,13 +58,19 @@ function syncPauseMenu(force = false) {
   const marker = document.getElementById('pause-map-player-marker');
   const markerLabel = document.getElementById('pause-map-player-label');
   if (marker && typeof player !== 'undefined') {
-    const mapX = THREE.MathUtils.clamp(40 + ((player.position.x + 35) / 70) * 740, 28, 792);
-    const mapY = THREE.MathUtils.clamp(24 + ((player.position.z + 27) / 56) * 420, 20, 450);
+    const mapX = THREE.MathUtils.clamp(40 + ((player.position.x + 110) / 220) * 740, 28, 792);
+    const mapY = THREE.MathUtils.clamp(435 - ((player.position.z + 30) / 180) * 390, 20, 450);
     marker.setAttribute('transform', `translate(${mapX.toFixed(1)} ${mapY.toFixed(1)})`);
     if (markerLabel) {
       markerLabel.setAttribute('x', String(Math.min(mapX + 25, 690)));
       markerLabel.setAttribute('y', String(Math.max(22, mapY + 4)));
     }
+  }
+  const carMarker = document.getElementById('pause-map-vehicle-marker');
+  if (carMarker && vehicle) {
+    const carX = THREE.MathUtils.clamp(40 + ((vehicle.group.position.x + 110) / 220) * 740, 28, 792);
+    const carY = THREE.MathUtils.clamp(435 - ((vehicle.group.position.z + 30) / 180) * 390, 20, 450);
+    carMarker.setAttribute('transform', `translate(${carX.toFixed(1)} ${carY.toFixed(1)})`);
   }
   const copy = document.getElementById('pause-copy-room');
   if (copy) copy.disabled = !online;
@@ -211,7 +217,10 @@ const roomMarkers = [
   { name: 'THE SKYLINE LOUNGE', x1: -35, x2: -18, z1: -22, z2: 1 },
   { name: 'THE GARDEN DINING HALL', x1: 18, x2: 35, z1: -22, z2: 1 },
   { name: 'THE GALLERY WALK', x1: -17, x2: 17, z1: -4.5, z2: 2 },
-  { name: 'THE ENTRANCE HALL', x1: -17, x2: 17, z1: 20, z2: 28 }
+  { name: 'THE ENTRANCE HALL', x1: -17, x2: 17, z1: 20, z2: 28 },
+  { name: 'THE MAIN BOULEVARD', x1: -108, x2: 108, z1: 29.6, z2: 62 },
+  { name: 'THE CITY CENTRE', x1: -108, x2: 108, z1: 62.01, z2: 104.9 },
+  { name: 'THE NORTHSIDE DISTRICT', x1: -108, x2: 108, z1: 105, z2: 145 }
 ];
 
 const mats = {
@@ -1373,7 +1382,7 @@ function collidesAt(x, z, radius = player.radius) {
 function updateLocation() {
   const p = player.position;
   const found = roomMarkers.find(r => p.x >= r.x1 && p.x <= r.x2 && p.z >= r.z1 && p.z <= r.z2);
-  locationLabel.textContent = found ? found.name : 'THE PALACE GROUNDS';
+  locationLabel.textContent = found ? found.name : 'THE OUTER CITY';
   if (pauseScreen?.classList.contains('visible')) syncPauseMenu();
 }
 

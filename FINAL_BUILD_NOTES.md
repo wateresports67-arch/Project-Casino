@@ -22,7 +22,7 @@ This package contains the complete current source tree for the Project GTA X Win
 The included `server/` application must be deployed to a public WebSocket host before friends outside your home network can connect. Follow `MULTIPLAYER_SETUP.md` and use the resulting public `wss://` URL in the game lobby.
 
 ## Updating after release
-Automatic updates require a GitHub repository. Replace `YOUR_GITHUB_USERNAME` in `package.json` with the actual repository owner, publish the app using a version tag (for example `v0.9.1`), and keep the same repository and Electron app ID for future updates. See `UPDATE_SETUP.md`.
+Automatic updates use the configured GitHub repository `wateresports67-arch/Project-Casino`. Publish the app using a version tag (for example `v0.9.1`), and keep the same repository and Electron app ID for future updates. See `UPDATE_SETUP.md`.
 
 ## Verification status
-`npm test` was run successfully in the authoring environment. This runs Node syntax checks and the project's structural verifier. The authoring environment could not complete `npm install` because the npm registry connection timed out, so a Vite production build, live Electron launch, Windows installer, runtime FPS test, and real internet multiplayer session have not been verified here. This ZIP is the full source package, not a prebuilt `.exe` installer.
+Verification status is tracked in the latest GitHub Actions run. The workflow runs Node syntax checks, the structural verifier, the Vite production build, and Windows NSIS packaging. Live in-game play, on-device FPS, and real internet multiplayer still require a runtime test. This repository contains the source project; only a successful workflow artifact is a compiled `.exe` installer.

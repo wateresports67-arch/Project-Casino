@@ -94,7 +94,7 @@ For developers building directly on Windows, run `npm install` and then `npm run
 
 ```text
 project-gta-x/
-  assets/                 # Project GTA X logo (SVG, PNG, ICO)
+  assets/                 # 256px Project GTA X Windows icon and bundled artwork
   electron/               # Desktop shell
   references/             # User-provided visual references
   server/                 # Public WebSocket multiplayer server

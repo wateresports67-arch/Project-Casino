@@ -524,3 +524,10 @@ h2 { font-size: 54px; }
 .vehicle-controls-hint.visible{display:flex}
 .vehicle-controls-hint span{color:#d9b575}
 @media(max-width:760px){.vehicle-controls-hint{bottom:58px;max-width:calc(100vw - 24px);font-size:8px;letter-spacing:.06em}}
+
+/* Project GTA X city directory map styling. */
+.map-road-secondary{fill:none;stroke:#a4b9b6;stroke-opacity:.20;stroke-width:14;stroke-linecap:round;stroke-dasharray:4 7}
+.map-building{fill:#253941;stroke:#6e8a8c;stroke-opacity:.55;stroke-width:1.2}
+.map-district-label{fill:#e5c58e;font:800 10px 'DM Sans',sans-serif;text-anchor:middle;letter-spacing:2px;opacity:.85}
+.map-car circle{fill:#4c9cc4;stroke:#d7f1ff;stroke-width:2;filter:drop-shadow(0 0 7px rgba(84,177,221,.55))}
+.map-car path{stroke:#0c202b;stroke-width:2;fill:none;stroke-linecap:round}
