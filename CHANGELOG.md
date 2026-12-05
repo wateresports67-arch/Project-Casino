@@ -7,8 +7,6 @@
 - Kept the existing Electron application ID so this rebrand does not create a second Windows installation identity.
 - Replaced the old credit-based chance-game panel with a timing challenge that records a personal-best score only.
 
-# Changelog
-
 ## 0.9.0 — Classic pause menu
 - Added a full-screen pause interface with MAP, BRIEF, STATS, ONLINE, SETTINGS, and GAME tabs.
 - Added a custom resort directory map with a live player-position marker.
