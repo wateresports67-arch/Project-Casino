@@ -1,8 +1,8 @@
 {
-  "name": "project-casino-multiplayer-server",
+  "name": "project-gta-x-multiplayer-server",
   "version": "1.0.0",
   "private": true,
-  "description": "Room-based WebSocket presence and movement sync for Project Casino exploration mode.",
+  "description": "Room-based WebSocket presence and movement sync for Project GTA X roleplay.",
   "main": "index.cjs",
   "scripts": {
     "start": "node index.cjs",
