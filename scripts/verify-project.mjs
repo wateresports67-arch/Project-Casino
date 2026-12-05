@@ -26,6 +26,7 @@ if (/casinoCredits|blackjackState|slots-spin|data-roulette-bet|roulette-wheel|bl
 if (!main.includes('function updateVehicleDriving') || !main.includes('function enterDrivableVehicle')) errors.push('Drivable vehicle controls are missing.');
 if (!main.includes('function startCityDeliveryMission') || !main.includes('function updateCityMission')) errors.push('City delivery objective logic is missing.');
 if (!main.includes('function createTrafficCar') || !main.includes('function updateCityTraffic')) errors.push('City traffic simulation is missing.');
+if ((main.match(/role: 'pedestrian'/g) || []).length < 6) errors.push('Expected six animated city pedestrians.');
 const trafficBlock = main.match(/const cityTraffic = \[([\s\S]*?)\];/);
 if (!trafficBlock || (trafficBlock[1].match(/createTrafficCar\(/g) || []).length < 6) errors.push('Expected six moving boulevard traffic cars.');
 if (!main.includes('const deviceScale = Math.min(window.devicePixelRatio || 1, 1.7)')) errors.push('Resize render scale is not capped consistently for performance.');
