@@ -1641,11 +1641,12 @@ function updateCameraRig(dt) {
     .addScaledVector(viewDirection, -cameraDistance)
     .addScaledVector(cameraShoulderRight, 0.48);
 
-  // Keep the camera within the building shell, then raycast toward its desired position
-  // so columns, tables, walls, and furniture cannot completely swallow the view.
-  desiredCameraPosition.x = THREE.MathUtils.clamp(desiredCameraPosition.x, -34.0, 34.0);
-  desiredCameraPosition.z = THREE.MathUtils.clamp(desiredCameraPosition.z, -26.3, 28.0);
-  desiredCameraPosition.y = THREE.MathUtils.clamp(desiredCameraPosition.y, 0.55, 7.8);
+  // Use the tight indoor camera bounds inside the resort and the expanded
+  // outdoor bounds once the player steps into the city district.
+  const exploringCity = player.position.z >= 29.6;
+  desiredCameraPosition.x = THREE.MathUtils.clamp(desiredCameraPosition.x, exploringCity ? -108 : -34.0, exploringCity ? 108 : 34.0);
+  desiredCameraPosition.z = THREE.MathUtils.clamp(desiredCameraPosition.z, -26.3, exploringCity ? 145 : 28.0);
+  desiredCameraPosition.y = THREE.MathUtils.clamp(desiredCameraPosition.y, 0.55, exploringCity ? 22 : 7.8);
   cameraRayDirection.copy(desiredCameraPosition).sub(cameraTarget);
   const desiredDistance = cameraRayDirection.length();
   if (desiredDistance > 0.001) {
