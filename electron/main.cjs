@@ -9,7 +9,7 @@ autoUpdater.autoInstallOnAppQuit = true;
 autoUpdater.allowPrerelease = false;
 
 function sendUpdateStatus(status, message, extra = {}) {
-  if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('project-casino:update-status', { status, message, ...extra });
+  if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('project-gta-x:update-status', { status, message, ...extra });
 }
 
 function createWindow() {
@@ -18,7 +18,7 @@ function createWindow() {
     height: 950,
     minWidth: 1050,
     minHeight: 650,
-    title: 'Project Casino — RyZe Studios',
+    title: 'Project GTA X — RyZe Studios',
     icon: path.join(__dirname, '..', 'assets', 'project-casino.ico'),
     backgroundColor: '#080c16',
     autoHideMenuBar: true,
@@ -41,13 +41,13 @@ function createWindow() {
   mainWindow.on('closed', () => { mainWindow = null; });
 }
 
-ipcMain.handle('project-casino:version', () => app.getVersion());
-ipcMain.handle('project-casino:set-mute-background', (_event, enabled) => {
+ipcMain.handle('project-gta-x:version', () => app.getVersion());
+ipcMain.handle('project-gta-x:set-mute-background', (_event, enabled) => {
   muteWhenBackground = Boolean(enabled);
   if (mainWindow && !mainWindow.isDestroyed() && mainWindow.isFocused()) mainWindow.webContents.setAudioMuted(false);
   return muteWhenBackground;
 });
-ipcMain.handle('project-casino:set-display-mode', (_event, mode) => {
+ipcMain.handle('project-gta-x:set-display-mode', (_event, mode) => {
   if (!mainWindow) return false;
   const display = screen.getDisplayMatching(mainWindow.getBounds());
   if (mode === 'fullscreen') {
@@ -61,7 +61,7 @@ ipcMain.handle('project-casino:set-display-mode', (_event, mode) => {
   }
   return true;
 });
-ipcMain.handle('project-casino:check-updates', async () => {
+ipcMain.handle('project-gta-x:check-updates', async () => {
   if (!app.isPackaged) return { message: 'Install the packaged Windows version to check for published updates.' };
   try {
     const result = await autoUpdater.checkForUpdates();
@@ -71,13 +71,13 @@ ipcMain.handle('project-casino:check-updates', async () => {
     throw error;
   }
 });
-ipcMain.handle('project-casino:download-update', async () => {
+ipcMain.handle('project-gta-x:download-update', async () => {
   if (!app.isPackaged) throw new Error('Updates are available in installed builds only.');
   return autoUpdater.downloadUpdate();
 });
-ipcMain.handle('project-casino:install-update', () => autoUpdater.quitAndInstall());
+ipcMain.handle('project-gta-x:install-update', () => autoUpdater.quitAndInstall());
 
-autoUpdater.on('checking-for-update', () => sendUpdateStatus('checking', 'Checking for Project Casino updates…'));
+autoUpdater.on('checking-for-update', () => sendUpdateStatus('checking', 'Checking for Project GTA X updates…'));
 autoUpdater.on('update-available', info => sendUpdateStatus('available', `Version ${info.version} is available. Download it when ready.`, { version: info.version }));
 autoUpdater.on('update-not-available', () => sendUpdateStatus('current', 'You are running the latest available version.'));
 autoUpdater.on('download-progress', progress => sendUpdateStatus('downloading', `Downloading update: ${Math.round(progress.percent)}%`, { percent: progress.percent }));
