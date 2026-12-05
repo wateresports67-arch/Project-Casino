@@ -136,8 +136,8 @@ const defaultKeybinds = {
   sprint: 'ShiftLeft', jump: 'Space', switchCamera: 'KeyV', pause: 'Escape'
 };
 const settingsDefaults = {
-  displayMode: 'windowed', quality: 'high', scale: 100, fps: 120, fov: 90,
-  shadows: true, antialias: true, motionBlur: false,
+  displayMode: 'windowed', quality: 'medium', scale: 100, fps: 240, fov: 90,
+  shadows: false, antialias: false, motionBlur: false,
   master: 100, music: 80, sfx: 100, voice: 100, muteBackground: false,
   sensitivity: 100, invertX: false, invertY: false,
   subtitleSize: 'medium', subtitleOpacity: 70, colorFilter: 'none', reduceShake: true, tapPrompts: true,
@@ -1016,6 +1016,34 @@ for (let tableIndex = 0; tableIndex < tableCenters.length; tableIndex += 1) {
   }
 }
 
+// City pedestrians: original low-poly crowd characters follow sidewalk routes.
+const cityWalkerLines = [
+  'Traffic is always busy around this boulevard.',
+  'The skyline looks better from the other side of the district.',
+  'I usually walk this route to get downtown.',
+  'They have been fixing up these blocks lately.'
+];
+createGuest(25, 38, {
+  coat: 0x284a5b, detail: 0xd5dbe0, skin: 0xa96d50, hair: 0x211c18, pants: 0x202630
+}, [[25, 38], [25, 137], [27, 137], [27, 38]], 0.88, {
+  name: 'Mason', role: 'pedestrian', lines: cityWalkerLines, speechPitch: 0.96
+});
+createGuest(-25, 137, {
+  coat: 0x6a3f38, detail: 0xe7d7c0, skin: 0xc28b6c, hair: 0x31261f, pants: 0x292c32
+}, [[-25, 137], [-25, 38], [-27, 38], [-27, 137]], 0.84, {
+  name: 'Lena', role: 'pedestrian', lines: cityWalkerLines, speechPitch: 1.08
+});
+createGuest(29, 65, {
+  coat: 0x4a5141, detail: 0xe3d7bc, skin: 0x8e5c42, hair: 0x161515, pants: 0x252a31
+}, [[29, 65], [39, 65], [39, 68], [29, 68]], 0.68, {
+  name: 'Chris', role: 'pedestrian', lines: cityWalkerLines, speechPitch: 0.91
+});
+createGuest(-29, 68, {
+  coat: 0x54415c, detail: 0xd9c4a4, skin: 0xd1a07d, hair: 0x4a362c, pants: 0x20232a
+}, [[-29, 68], [-39, 68], [-39, 65], [-29, 65]], 0.70, {
+  name: 'Jules', role: 'pedestrian', lines: cityWalkerLines, speechPitch: 1.13
+});
+
 // ORIGINAL OUTDOOR CITY DISTRICT
 // A walkable urban neighborhood surrounds the resort. All geometry is original
 // procedural scenery; no GTA V map, character, or extracted game assets are used.
@@ -1429,7 +1457,11 @@ function updateVehicleDriving(dt, pad, leftX, leftY) {
   vehicle.group.rotation.y = vehicle.heading;
   vehicleForward.set(0, 0, -1).applyAxisAngle(worldUp, vehicle.heading);
   vehicleNextPosition.copy(vehicle.group.position).addScaledVector(vehicleForward, vehicle.speed * dt);
-  if (!collidesAt(vehicleNextPosition.x, vehicleNextPosition.z, 1.18)) {
+  const pedestrianAhead = ambientActors.some(actor => {
+    if (actor.stationary) return false;
+    return Math.hypot(actor.group.position.x - vehicleNextPosition.x, actor.group.position.z - vehicleNextPosition.z) < 1.45;
+  });
+  if (!pedestrianAhead && !collidesAt(vehicleNextPosition.x, vehicleNextPosition.z, 1.18)) {
     vehicle.group.position.copy(vehicleNextPosition);
   } else {
     vehicle.speed = THREE.MathUtils.damp(vehicle.speed, 0, 14, dt);
