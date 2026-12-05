@@ -2,7 +2,7 @@
   "name": "project-gta-x",
   "version": "0.9.1",
   "private": true,
-  "description": "Project GTA X — third-person open-world city exploration by RyZe Studios.",
+  "description": "Project GTA X — original third-person open-world city roleplay by RyZe Studios.",
   "main": "electron/main.cjs",
   "scripts": {
     "dev": "concurrently -k \"npm --prefix server start\" \"vite --host 127.0.0.1\" \"wait-on http://127.0.0.1:5173 && electron .\"",
@@ -57,8 +57,8 @@
     "publish": [
       {
         "provider": "github",
-        "owner": "YOUR_GITHUB_USERNAME",
-        "repo": "project-casino",
+        "owner": "wateresports67-arch",
+        "repo": "Project-Casino",
         "releaseType": "release"
       }
     ],
