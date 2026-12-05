@@ -54,10 +54,17 @@ jobs:
           }
           $installers | Select-Object Name, Length
 
+      - name: Read project version
+        id: project-version
+        shell: pwsh
+        run: |
+          $package = Get-Content package.json -Raw | ConvertFrom-Json
+          "version=$($package.version)" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+
       - name: Upload Windows installer
         uses: actions/upload-artifact@v7
         with:
-          name: Project-GTA-X-Windows-Installer-v0.10.4
+          name: Project-GTA-X-Windows-Installer-v${{ steps.project-version.outputs.version }}
           path: release/*.exe
           if-no-files-found: error
           retention-days: 14

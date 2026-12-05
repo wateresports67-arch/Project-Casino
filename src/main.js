@@ -1707,7 +1707,7 @@ for (const side of [-1, 1]) {
   addRacePart(new THREE.BoxGeometry(0.10, 0.13, 0.72), vehicleAccent, [side * 1.04, 0.56, 0.10]);
   addRacePart(new THREE.BoxGeometry(0.075, 0.26, 0.72), vehicleVent, [side * 1.015, 1.08, 0.68], [0.12, 0, 0]);
   addRacePart(new THREE.BoxGeometry(0.22, 0.06, 0.13), vehicleAccent, [side * 0.67, 1.02, 2.31]);
-  addRacePart(new THREE.BoxGeometry(0.075, 0.22, 0.08), vehicleCarbon, [side * 0.70, 1.58, 1.86]);
+  addRacePart(new THREE.BoxGeometry(0.075, 0.62, 0.08), vehicleCarbon, [side * 0.70, 1.91, 1.86]);
 }
 // Rear diffuser, exhaust finishers, deck vents, and tall track wing.
 addRacePart(new THREE.BoxGeometry(1.92, 0.20, 0.38), vehicleCarbon, [0, 0.38, 2.34]);
@@ -1721,11 +1721,10 @@ for (const side of [-1, 1]) {
   drivableVehicleGroup.add(exhaust);
 }
 for (let vent = 0; vent < 6; vent += 1) {
-  addRacePart(new THREE.BoxGeometry(0.78, 0.022, 0.035), vehicleVent, [0, 1.925, 0.80 + vent * 0.12]);
+  addRacePart(new THREE.BoxGeometry(0.78, 0.022, 0.035), vehicleVent, [0, 1.12, 1.00 + vent * 0.12]);
 }
-addRacePart(new THREE.BoxGeometry(0.075, 0.22, 0.08), vehicleCarbon, [-0.70, 1.58, 1.86]);
-addRacePart(new THREE.BoxGeometry(2.30, 0.105, 0.36), vehicleCarbon, [0, 1.82, 2.02], [-0.05, 0, 0]);
-addRacePart(new THREE.BoxGeometry(2.18, 0.045, 0.23), vehicleAccent, [0, 1.885, 2.02], [-0.05, 0, 0]);
+addRacePart(new THREE.BoxGeometry(2.30, 0.105, 0.36), vehicleCarbon, [0, 2.22, 2.02], [-0.05, 0, 0]);
+addRacePart(new THREE.BoxGeometry(2.18, 0.045, 0.23), vehicleAccent, [0, 2.285, 2.02], [-0.05, 0, 0]);
 
 // Seven-spoke alloy wheel faces and red brake calipers.
 for (const pivot of vehicleWheelPivots) {
@@ -1743,6 +1742,8 @@ for (const pivot of vehicleWheelPivots) {
   caliper.position.set(0.17, 0.035, 0.10);
   pivot.add(caliper);
 }
+// A wider, lower stance makes the player car read as a track-focused coupe.
+drivableVehicleGroup.scale.set(1.07, 0.90, 1.05);
 drivableVehicleGroup.position.set(8, 0, 70);
 scene.add(drivableVehicleGroup);
 const vehicle = {
@@ -1754,8 +1755,8 @@ const vehicle = {
   heading: 0,
   steering: 0,
   suspensionPhase: 0,
-  maxForwardSpeed: 27,
-  maxReverseSpeed: 8
+  maxForwardSpeed: 44,
+  maxReverseSpeed: 10
 };
 const vehicleForward = new THREE.Vector3();
 const vehicleRight = new THREE.Vector3();
@@ -2064,7 +2065,7 @@ function updateVehicleDriving(dt, pad, leftX, leftY) {
     vehicle.speed = THREE.MathUtils.damp(vehicle.speed, 0, 15, dt);
   } else if (throttle > 0.05) {
     if (vehicle.speed < -0.35) vehicle.speed = THREE.MathUtils.damp(vehicle.speed, 0, 10, dt);
-    else vehicle.speed = Math.min(vehicle.maxForwardSpeed, vehicle.speed + 15.5 * throttle * dt);
+    else vehicle.speed = Math.min(vehicle.maxForwardSpeed, vehicle.speed + 17.5 * throttle * dt);
   } else if (throttle < -0.05) {
     if (vehicle.speed > 0.35) vehicle.speed = THREE.MathUtils.damp(vehicle.speed, 0, 10, dt);
     else vehicle.speed = Math.max(-vehicle.maxReverseSpeed, vehicle.speed - 9.2 * Math.abs(throttle) * dt);

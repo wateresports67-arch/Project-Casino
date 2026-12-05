@@ -1,5 +1,11 @@
 ## 0.10.5 — City detail, GT3 RS-style car, and character switching
 
+### 0.10.5 polish
+
+- Refined Joe's face, hairline, jacket seams, and shared character geometry.
+- Lowered and widened the GT3 RS-inspired car, raised its rear aero wing, repositioned deck vents, and improved acceleration and top speed.
+- Installer artifacts now include the exact package version in their name.
+
 - Added a player-drivable, original GT3 RS-inspired sports car with a low track-focused body, front splitter, hood vents, side intakes, rear diffuser, wing, exhaust finishers, multi-spoke wheels, and brake details; ordinary traffic keeps its sedan body.
 - Added a saved Joe Frumple / Trevor character toggle on **H**, with a distinct casual outfit, facial hair, and a selection confirmation.
 - Added four walkable pocket parks with instanced grass, flowers, benches, shrubs, and small fountains.

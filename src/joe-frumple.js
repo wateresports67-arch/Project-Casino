@@ -51,8 +51,8 @@ function addMesh(parent, geometry, mat, position = [0, 0, 0], scale = [1, 1, 1],
 }
 
 function capsule(parent, radius, length, mat, position, scale = [1, 1, 1]) {
-  const key = `capsule:${radius}:${length}:5:10`;
-  return addMesh(parent, geometryFor(key, () => new THREE.CapsuleGeometry(radius, length, 5, 10)), mat, position, scale);
+  const key = `capsule:${radius}:${length}:7:16`;
+  return addMesh(parent, geometryFor(key, () => new THREE.CapsuleGeometry(radius, length, 7, 16)), mat, position, scale);
 }
 
 function box(parent, size, mat, position, rotation = [0, 0, 0], bevelScale = null) {
@@ -62,7 +62,7 @@ function box(parent, size, mat, position, rotation = [0, 0, 0], bevelScale = nul
   return mesh;
 }
 
-function sphere(parent, radius, mat, position, scale = [1, 1, 1], segments = 18) {
+function sphere(parent, radius, mat, position, scale = [1, 1, 1], segments = 24) {
   const rows = Math.max(10, Math.round(segments * 0.68));
   const key = `sphere:${radius}:${segments}:${rows}`;
   return addMesh(parent, geometryFor(key, () => new THREE.SphereGeometry(radius, segments, rows)), mat, position, scale);
@@ -183,6 +183,9 @@ function buildTorso(body) {
   }
   // A small folded pocket square on the left breast.
   polygon(body, [[-0.19, 0.09], [-0.10, 0.09], [-0.135, 0.15]], M.shirt, -0.267).position.y = 1.47;
+  sphere(body, 0.024, M.metal, [0.16, 1.46, -0.273], [0.9, 1.0, 0.4], 12);
+  box(body, [0.009, 0.17, 0.008], M.suitLight, [-0.172, 1.36, -0.257]);
+  box(body, [0.009, 0.17, 0.008], M.suitLight, [0.172, 1.36, -0.257]);
 
   // Tailoring details on the back are important because the chase camera usually
   // sees Joe from behind: center seam, shoulder seams and a double jacket vent.
@@ -209,7 +212,7 @@ function buildHead(body, headRig) {
     sphere(headRig, 0.027, M.eyeWhite, [side * 0.061, 1.818, -0.142], [1.0, 0.62, 0.35], 14);
     sphere(headRig, 0.013, M.iris, [side * 0.061, 1.818, -0.153], [1, 1, 0.4], 12);
     sphere(headRig, 0.0065, M.pupil, [side * 0.061, 1.818, -0.158], [1, 1, 0.45], 10);
-    capsule(headRig, 0.009, 0.054, M.hair, [side * 0.062, 1.858, -0.14], [1.0, 0.55, 0.45]).rotation.z = -side * 0.08;
+    box(headRig, [0.088, 0.019, 0.024], M.hair, [side * 0.062, 1.858, -0.147], [0, 0, -side * 0.10]);
     sphere(headRig, 0.046, M.skin, [side * 0.158, 1.785, -0.002], [0.44, 0.82, 0.56], 14);
     sphere(headRig, 0.011, M.skinLight, [side * 0.166, 1.785, -0.022], [0.5, 0.8, 0.65], 10);
   }
@@ -221,6 +224,12 @@ function buildHead(body, headRig) {
   sphere(headRig, 0.085, M.hair, [-0.105, 1.84, 0.005], [0.5, 0.92, 0.9], 16);
   box(headRig, [0.046, 0.105, 0.11], M.hair, [-0.157, 1.82, 0.025], [0, 0, -0.06]);
   box(headRig, [0.046, 0.09, 0.11], M.hair, [0.157, 1.82, 0.025], [0, 0, 0.06]);
+  // Fine temple pieces, tiny eye highlights, and hairline shape details.
+  for (const side of [-1, 1]) {
+    capsule(headRig, 0.018, 0.075, M.hairLight, [side * 0.145, 1.865, -0.018], [0.78, 1, 0.72]);
+    sphere(headRig, 0.012, M.skinLight, [side * 0.171, 1.79, -0.04], [0.45, 0.9, 0.6], 12);
+    sphere(headRig, 0.0045, M.eyeWhite, [side * 0.056, 1.822, -0.159], [1, 1, 0.45], 10);
+  }
 }
 
 export function createJoeFrumple() {
