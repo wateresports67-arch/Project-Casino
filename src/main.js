@@ -959,7 +959,7 @@ const guestLines = [
   'The garden dining hall is just around the corner.'
 ];
 const dealerLines = [
-  'Good evening. Welcome to Project Casino.',
+  'Good evening. Welcome to Project GTA X.',
   'Feel free to look around. The grand atrium is just ahead.',
   'Welcome to the roulette lounge. Enjoy the atmosphere.',
   'The skyline lounge has a lovely view of the resort.',
@@ -1819,7 +1819,7 @@ function updateNpcInteraction() {
 function interactWithNearestNpc() {
   const actor = getNearestNpc(4.3);
   if (!actor) return false;
-  const lines = actor.lines?.length ? actor.lines : ['Welcome to Project Casino. Enjoy exploring the resort.'];
+  const lines = actor.lines?.length ? actor.lines : ['Welcome to Project GTA X. Enjoy exploring the city.'];
   let line = lines[Math.floor(Math.random() * lines.length)];
   if (lines.length > 1 && actor.lastLine === line) line = lines[(lines.indexOf(line) + 1) % lines.length];
   actor.lastLine = line;
@@ -2253,7 +2253,7 @@ window.addEventListener('resize', onResize);
 updateAvatar(0);
 updateCameraRig(1);
 
-// Show a short RyZe Studios splash, then reveal the illustrated Project Casino title screen.
+// Show a short RyZe Studios splash, then reveal the illustrated Project GTA X title screen.
 // The character artwork is preloaded so the title carousel does not flash empty while switching slides.
 animate();
 revealCinematicTitleScreen().catch(error => {
