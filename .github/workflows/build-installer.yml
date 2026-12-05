@@ -1,4 +1,4 @@
-name: Build Project Casino Windows Installer
+name: Build Project GTA X Windows Installer
 
 on:
   push:
@@ -15,7 +15,7 @@ jobs:
     timeout-minutes: 45
 
     steps:
-      - name: Check out Project Casino
+      - name: Check out Project GTA X
         uses: actions/checkout@v7
 
       - name: Set up Node.js
@@ -57,7 +57,7 @@ jobs:
       - name: Upload Windows installer
         uses: actions/upload-artifact@v7
         with:
-          name: Project-Casino-Windows-Installer-v0.9.0
+          name: Project-GTA-X-Windows-Installer-v0.9.1
           path: release/*.exe
           if-no-files-found: error
           retention-days: 14
