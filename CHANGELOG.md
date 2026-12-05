@@ -1,3 +1,9 @@
+## 0.10.18 — Time-trial route and verifier correction
+
+- Corrected all four time-trial gates to use the city's horizontal X/Z coordinates, including minimap and distance checks.
+- Reset the shared objective card labels when starting the parcel delivery mission after a sprint.
+- Corrected the time-trial persistence verifier and added a versioned release.
+
 ## 0.10.17 — City sprint time trial
 
 - Added Sierra, a new city character who offers a four-checkpoint driving time trial.

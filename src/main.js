@@ -2472,10 +2472,10 @@ const citySprintTrial = {
   active: false, completed: false, failed: false, startTime: 0, remaining: 135,
   checkpointIndex: 0,
   checkpoints: [
-    new THREE.Vector3(0, 148, 0),
-    new THREE.Vector3(142, 248, 0),
-    new THREE.Vector3(-142, 348, 0),
-    new THREE.Vector3(0, 390, 0)
+    new THREE.Vector3(0, 0, 148),
+    new THREE.Vector3(142, 0, 248),
+    new THREE.Vector3(-142, 0, 348),
+    new THREE.Vector3(0, 0, 390)
   ],
   bestTime: Number(localStorage.getItem('projectGtaXSprintBest')) || 0
 };
@@ -2709,7 +2709,7 @@ function updateCityMinimap(dt) {
   }
   if (citySprintTrial.active) {
     const checkpoint = citySprintTrial.checkpoints[citySprintTrial.checkpointIndex];
-    const mx = mapX(checkpoint.x), mz = mapZ(checkpoint.y);
+    const mx = mapX(checkpoint.x), mz = mapZ(checkpoint.z);
     ctx.beginPath(); ctx.arc(mx, mz, 5, 0, Math.PI * 2);
     ctx.fillStyle = '#efbd69'; ctx.fill();
     ctx.strokeStyle = '#fff1d2'; ctx.lineWidth = 1.2; ctx.stroke();
@@ -3549,6 +3549,10 @@ function startCityDeliveryMission(actor) {
   }
   cityMission.active = true;
   cityMissionWaypoint.visible = true;
+  const missionKicker = cityMissionHud?.querySelector('.city-mission-kicker');
+  const missionTitle = cityMissionHud?.querySelector('strong');
+  if (missionKicker) missionKicker.textContent = 'CITY JOB · ACTIVE';
+  if (missionTitle) missionTitle.textContent = 'PARCEL RUN';
   cityMissionHud?.classList.add('visible');
   cityMissionHud?.classList.remove('complete');
   if (cityMissionObjective) cityMissionObjective.textContent = 'Reach the blue checkpoint in the Northside District.';
@@ -3593,8 +3597,8 @@ function updateCitySprintTrial(dt) {
   citySprintTrial.remaining = Math.max(0, 135 - (clock.elapsedTime - citySprintTrial.startTime));
   const checkpoint = citySprintTrial.checkpoints[citySprintTrial.checkpointIndex];
   sprintMarker.position.x = checkpoint.x;
-  sprintMarker.position.z = checkpoint.y;
-  const distance = Math.hypot(player.position.x - checkpoint.x, player.position.z - checkpoint.y);
+  sprintMarker.position.z = checkpoint.z;
+  const distance = Math.hypot(player.position.x - checkpoint.x, player.position.z - checkpoint.z);
   if (cityMissionObjective) {
     const minutes = Math.floor(citySprintTrial.remaining / 60);
     const seconds = Math.floor(citySprintTrial.remaining % 60).toString().padStart(2, '0');
