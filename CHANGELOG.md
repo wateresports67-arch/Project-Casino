@@ -11,6 +11,7 @@
 - Changed default graphics to a performance-first profile: medium resolution scale, 240 FPS cap, shadows off, and antialiasing off.
 - Added a non-combat city delivery objective with a live distance marker and pause-map checkpoint.
 - Added lightweight moving boulevard traffic using shared sedan geometry, with basic yielding around the player and pedestrians.
+- Added an in-car speedometer with live MPH and drive/neutral/reverse status.
 
 ## 0.9.0 — Classic pause menu
 - Added a full-screen pause interface with MAP, BRIEF, STATS, ONLINE, SETTINGS, and GAME tabs.

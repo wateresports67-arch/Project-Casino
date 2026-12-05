@@ -32,7 +32,7 @@ for (const match of main.matchAll(/document\.querySelector\(['"]#([^'"]+)['"]\)/
 for (const required of [
   'pause-screen','pause-map-player-marker','pause-current-location','pause-session-time',
   'pause-copy-room','pause-return-title','pause-resume-map','pause-open-settings',
-  'resume-button','settings-screen','start-screen','arcade-panel','arcade-best','arcade-pointer','arcade-start','arcade-stop','arcade-close','arcade-message','vehicle-controls-hint','city-mission-hud','city-mission-objective','pause-map-mission-marker'
+  'resume-button','settings-screen','start-screen','arcade-panel','arcade-best','arcade-pointer','arcade-start','arcade-stop','arcade-close','arcade-message','vehicle-controls-hint','city-mission-hud','city-mission-objective','pause-map-mission-marker','vehicle-speedometer','vehicle-speed-value','vehicle-gear-value'
 ]) if (!idSet.has(required)) errors.push(`Missing required pause/game element #${required}.`);
 
 for (const required of [

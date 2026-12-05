@@ -543,3 +543,13 @@ h2 { font-size: 54px; }
 .map-mission circle{fill:#47b4e8;stroke:#e0f7ff;stroke-width:2;filter:drop-shadow(0 0 8px rgba(71,180,232,.7))}
 .map-mission path{fill:#102d3b}
 @media(max-width:760px){.city-mission-hud{top:78px;right:12px;padding:9px 11px;width:min(250px,calc(100vw - 24px))}}
+
+/* Compact speedometer visible only while driving. */
+.vehicle-speedometer{position:absolute;right:30px;bottom:70px;display:none;align-items:flex-end;gap:13px;min-width:126px;padding:10px 14px;border:1px solid rgba(255,255,255,.16);background:rgba(5,10,16,.82);backdrop-filter:blur(8px);box-shadow:0 8px 28px rgba(0,0,0,.28)}
+.vehicle-speedometer.visible{display:flex}
+.vehicle-speed-main{display:flex;align-items:baseline;gap:6px}
+.vehicle-speed-main strong{color:#f5f5f0;font:600 35px/1 'DM Sans',sans-serif;font-variant-numeric:tabular-nums}
+.vehicle-speed-main span,.vehicle-gear small{color:rgba(238,238,231,.52);font-size:8px;font-weight:800;letter-spacing:.18em}
+.vehicle-gear{display:flex;flex-direction:column;align-items:center;gap:3px;padding-left:12px;border-left:1px solid rgba(255,255,255,.12)}
+.vehicle-gear strong{color:#e6c48b;font:700 19px 'DM Sans',sans-serif}
+@media(max-width:760px){.vehicle-speedometer{right:12px;bottom:62px;min-width:106px;padding:8px 10px}.vehicle-speed-main strong{font-size:29px}}

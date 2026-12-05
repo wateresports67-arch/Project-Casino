@@ -1560,6 +1560,8 @@ function updateVehicleDriving(dt, pad, leftX, leftY) {
   player.verticalVelocity = 0;
   player.grounded = true;
   actualMoveSpeed = Math.abs(vehicle.speed);
+  if (vehicleSpeedValue) vehicleSpeedValue.textContent = String(Math.round(actualMoveSpeed * 2.23694));
+  if (vehicleGearValue) vehicleGearValue.textContent = vehicle.speed > 0.25 ? 'D' : vehicle.speed < -0.25 ? 'R' : 'N';
   isMoving = actualMoveSpeed > 0.2;
   isSprinting = false;
   avatar.visible = false;
@@ -2034,6 +2036,9 @@ function updateAmbientActors(dt) {
 
 const npcInteractionHint = document.querySelector('#npc-interaction-hint');
 const vehicleControlsHint = document.querySelector('#vehicle-controls-hint');
+const vehicleSpeedometer = document.querySelector('#vehicle-speedometer');
+const vehicleSpeedValue = document.querySelector('#vehicle-speed-value');
+const vehicleGearValue = document.querySelector('#vehicle-gear-value');
 const cityMissionHud = document.querySelector('#city-mission-hud');
 const cityMissionObjective = document.querySelector('#city-mission-objective');
 const npcDialogue = document.querySelector('#npc-dialogue');
@@ -2141,15 +2146,18 @@ function updateNpcInteraction() {
   if (!controls.isLocked || startScreen.classList.contains('visible') || pauseScreen.classList.contains('visible') || settingsScreen.classList.contains('visible')) {
     npcInteractionHint?.classList.remove('visible');
     vehicleControlsHint?.classList.remove('visible');
+    vehicleSpeedometer?.classList.remove('visible');
     return;
   }
   if (vehicle.occupied) {
     npcInteractionHint.textContent = 'E  EXIT VEHICLE';
     npcInteractionHint.classList.add('visible');
     vehicleControlsHint?.classList.add('visible');
+    vehicleSpeedometer?.classList.add('visible');
     return;
   }
   vehicleControlsHint?.classList.remove('visible');
+  vehicleSpeedometer?.classList.remove('visible');
   if (isNearDrivableVehicle()) {
     npcInteractionHint.textContent = 'E  ENTER VEHICLE';
     npcInteractionHint.classList.add('visible');
