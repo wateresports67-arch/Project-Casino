@@ -1,3 +1,10 @@
+## 0.10.11 — Vehicle audio
+
+- Added a synthesized engine note that rises with RPM, filtered tyre noise while sliding, and short vehicle-only impact sounds.
+- Routed all vehicle audio through the existing master and SFX volume sliders.
+- Added steering-wheel animation that follows the player's steering input.
+- Audio initializes from Story Mode entry; unsupported or blocked audio contexts safely leave the game playable and silent.
+
 ## 0.10.10 — Vehicle signals and collision polish
 
 - Fixed corner-only vehicle collisions so the car no longer advances diagonally into blocked geometry.

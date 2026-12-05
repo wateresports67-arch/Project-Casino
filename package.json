@@ -1,6 +1,6 @@
 {
   "name": "project-gta-x",
-  "version": "0.10.10",
+  "version": "0.10.11",
   "private": true,
   "description": "Project GTA X — original third-person open-world city roleplay by RyZe Studios.",
   "main": "electron/main.cjs",

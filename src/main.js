@@ -1992,6 +1992,7 @@ function applyVehicleImpact(impactSpeed, contact = 'front') {
   vehicle.damage = THREE.MathUtils.clamp(vehicle.damage + Math.max(0, impact - 3.2) * 1.32, 0, 100);
   vehicle.hitCooldown = 0.42;
   vehicle.impactShake = Math.min(0.16, 0.035 + impact * 0.0045);
+  playVehicleImpactSound(impact);
   if (contact === 'side') {
     vehicle.lateralSpeed *= -0.24;
     vehicle.heading += Math.sign(vehicle.steering || 1) * Math.min(0.055, impact * 0.002);
@@ -2029,6 +2030,111 @@ function updateVehicleSignalLights(dt) {
   vehicleIndicatorLeftMaterial.emissiveIntensity = leftActive ? 2.2 : 0.04;
   vehicleIndicatorRightMaterial.emissiveIntensity = rightActive ? 2.2 : 0.04;
   vehicleReverseLampMaterial.emissiveIntensity = vehicle.occupied && vehicle.speed < -0.35 ? 1.8 : 0.04;
+}
+
+let vehicleAudio = null;
+function ensureVehicleAudio() {
+  const AudioContextType = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContextType) return false;
+  if (vehicleAudio) {
+    if (vehicleAudio.context.state === 'suspended') vehicleAudio.context.resume().catch(() => {});
+    return true;
+  }
+  try {
+    const context = new AudioContextType();
+    const output = context.createGain();
+    output.gain.value = 0;
+    output.connect(context.destination);
+
+    const engineFilter = context.createBiquadFilter();
+    engineFilter.type = 'lowpass';
+    engineFilter.frequency.value = 420;
+    engineFilter.Q.value = 0.7;
+    const engineGain = context.createGain();
+    engineGain.gain.value = 0;
+    const engineLow = context.createOscillator();
+    engineLow.type = 'sawtooth';
+    const engineHigh = context.createOscillator();
+    engineHigh.type = 'triangle';
+    engineLow.frequency.value = 28;
+    engineHigh.frequency.value = 58;
+    engineLow.connect(engineFilter);
+    engineHigh.connect(engineFilter);
+    engineFilter.connect(engineGain);
+    engineGain.connect(output);
+    engineLow.start();
+    engineHigh.start();
+
+    const tireBuffer = context.createBuffer(1, context.sampleRate, context.sampleRate);
+    const noiseData = tireBuffer.getChannelData(0);
+    for (let i = 0; i < noiseData.length; i += 1) noiseData[i] = Math.random() * 2 - 1;
+    const tireNoise = context.createBufferSource();
+    tireNoise.buffer = tireBuffer;
+    tireNoise.loop = true;
+    const tireFilter = context.createBiquadFilter();
+    tireFilter.type = 'bandpass';
+    tireFilter.frequency.value = 950;
+    tireFilter.Q.value = 0.85;
+    const tireGain = context.createGain();
+    tireGain.gain.value = 0;
+    tireNoise.connect(tireFilter);
+    tireFilter.connect(tireGain);
+    tireGain.connect(output);
+    tireNoise.start();
+
+    vehicleAudio = { context, output, engineLow, engineHigh, engineFilter, engineGain, tireFilter, tireGain };
+    context.resume().catch(() => {});
+    return true;
+  } catch (error) {
+    console.warn('Vehicle audio could not be initialized; gameplay remains available.', error);
+    return false;
+  }
+}
+
+function updateVehicleAudio() {
+  if (!vehicleAudio) return;
+  const { context, output, engineLow, engineHigh, engineFilter, engineGain, tireFilter, tireGain } = vehicleAudio;
+  if (context.state === 'closed') return;
+  const now = context.currentTime;
+  const mix = THREE.MathUtils.clamp(Number(gameSettings.master) / 100, 0, 1) *
+    THREE.MathUtils.clamp(Number(gameSettings.sfx) / 100, 0, 1) * 0.82;
+  output.gain.setTargetAtTime(mix, now, 0.08);
+
+  const active = controls.isLocked && vehicle.occupied;
+  const rpm = THREE.MathUtils.clamp(Number(vehicle.rpm) || 850, 700, 9000);
+  const crankFrequency = rpm / 60 * 2;
+  engineLow.frequency.setTargetAtTime(22 + crankFrequency, now, 0.055);
+  engineHigh.frequency.setTargetAtTime(42 + crankFrequency * 2.08, now, 0.055);
+  engineFilter.frequency.setTargetAtTime(300 + rpm * 0.12, now, 0.08);
+  const engineLevel = active ? (0.052 + Math.abs(vehicle.throttle || 0) * 0.038 + Math.abs(vehicle.speed) / vehicle.maxForwardSpeed * 0.018) : 0;
+  engineGain.gain.setTargetAtTime(engineLevel, now, active ? 0.10 : 0.18);
+
+  const lateralSlip = Math.max(0, Math.abs(vehicle.lateralSpeed) - 0.7);
+  const driftLoad = vehicle.handbrake ? Math.abs(vehicle.speed) / 18 : 0;
+  const squeal = active ? THREE.MathUtils.clamp(Math.max(lateralSlip / 4.8, driftLoad * Math.abs(vehicle.steering)), 0, 1) : 0;
+  tireFilter.frequency.setTargetAtTime(620 + squeal * 1500, now, 0.06);
+  tireGain.gain.setTargetAtTime(squeal * 0.055, now, 0.09);
+}
+
+function playVehicleImpactSound(impactSpeed) {
+  if (!vehicleAudio || vehicleAudio.context.state === 'closed') return;
+  const context = vehicleAudio.context;
+  const now = context.currentTime;
+  try {
+    const oscillator = context.createOscillator();
+    const envelope = context.createGain();
+    const strength = THREE.MathUtils.clamp(Number(impactSpeed) / 28, 0.22, 1);
+    oscillator.type = 'triangle';
+    oscillator.frequency.setValueAtTime(105 + strength * 42, now);
+    oscillator.frequency.exponentialRampToValueAtTime(42, now + 0.16);
+    envelope.gain.setValueAtTime(0.16 * strength, now);
+    envelope.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+    oscillator.connect(envelope);
+    envelope.connect(vehicleAudio.output);
+    oscillator.start(now);
+    oscillator.stop(now + 0.19);
+    oscillator.onended = () => { oscillator.disconnect(); envelope.disconnect(); };
+  } catch { /* audio feedback is optional */ }
 }
 
 // A circular instanced buffer stores tyre marks without allocating a mesh per skid.
@@ -2462,6 +2568,8 @@ function updateVehicleDriving(dt, pad, leftX, leftY) {
   }
 
   vehicle.steering = THREE.MathUtils.damp(vehicle.steering, steeringInput, 5.8, dt);
+  vehicle.throttle = throttle;
+  steeringWheel.rotation.y = -vehicle.steering * 0.72;
   const speedRatio = Math.min(1, Math.abs(vehicle.speed) / vehicle.maxForwardSpeed);
   const directionSign = Math.sign(vehicle.speed || 1);
   const turnRate = 0.28 + speedRatio * 1.75;
@@ -3461,6 +3569,7 @@ document.addEventListener('keydown', event => {
 });
 
 function startExploring() {
+  ensureVehicleAudio();
   if (!sessionStartedAt) sessionStartedAt = performance.now();
   showStoryLoading(60000);
   controls.lock();
@@ -3611,6 +3720,7 @@ function animate(timestamp = 0) {
   updateEnvironment(dt);
   updateTrafficSignalVisuals(dt);
   updateVehicleSignalLights(dt);
+  updateVehicleAudio();
   for (const tree of swayingTreeCrowns) {
     const breeze = Math.sin(clock.elapsedTime * 0.72 + tree.phase);
     tree.mesh.rotation.z = breeze * 0.022;
