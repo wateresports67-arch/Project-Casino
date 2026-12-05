@@ -27,6 +27,11 @@
         </div>
         <div id="crosshair"></div>
         <div class="bottom-left" id="help-hint">WASD / ARROWS MOVE <span>•</span> MOUSE ORBIT <span>•</span> SHIFT SPRINT <span>•</span> SPACE JUMP <span>•</span> V SWITCH VIEW <span>•</span> E TALK / ENTER VEHICLE <span>•</span> WHEEL CAMERA ZOOM</div>
+        <div id="city-mission-hud" class="city-mission-hud" role="status" aria-live="polite">
+          <span class="city-mission-kicker">CITY JOB · ACTIVE</span>
+          <strong>PARCEL RUN</strong>
+          <small id="city-mission-objective">Reach the blue checkpoint in the Northside District.</small>
+        </div>
         <div id="vehicle-controls-hint" class="vehicle-controls-hint">W / S DRIVE <span>•</span> A / D STEER <span>•</span> SPACE BRAKE <span>•</span> E EXIT</div>
         <div class="bottom-right" id="fps-counter">-- FPS</div>
       </div>
@@ -123,6 +128,7 @@
                     <text x="108" y="273" class="map-district-label">WEST BLOCKS</text>
                     <text x="711" y="273" class="map-district-label">EAST BLOCKS</text>
                     <g class="map-point" transform="translate(410 256)"><circle r="10"/><path d="M-4 0h8M0-4v8"/></g>
+                    <g id="pause-map-mission-marker" class="map-mission" transform="translate(410 70)" visibility="hidden"><circle r="13"/><path d="M0 -8L3 -2L9 0L3 3L0 9L-3 3L-9 0L-3 -2Z"/></g>
                     <g id="pause-map-vehicle-marker" class="map-car" transform="translate(455 310)"><circle r="11"/><path d="M-6 0h12M-4 -4h8M-4 4h8"/></g>
                     <g id="pause-map-player-marker" class="map-player" transform="translate(410 345)"><circle r="17"/><path d="M0-9L7 7H-7Z"/></g>
                     <text id="pause-map-player-label" x="438" y="349" class="map-you-label">YOU ARE HERE</text>

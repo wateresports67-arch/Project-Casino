@@ -531,3 +531,15 @@ h2 { font-size: 54px; }
 .map-district-label{fill:#e5c58e;font:800 10px 'DM Sans',sans-serif;text-anchor:middle;letter-spacing:2px;opacity:.85}
 .map-car circle{fill:#4c9cc4;stroke:#d7f1ff;stroke-width:2;filter:drop-shadow(0 0 7px rgba(84,177,221,.55))}
 .map-car path{stroke:#0c202b;stroke-width:2;fill:none;stroke-linecap:round}
+
+/* Compact original city-job objective card. */
+.city-mission-hud{position:absolute;top:96px;right:30px;display:none;flex-direction:column;gap:5px;width:min(290px,calc(100vw - 36px));padding:13px 15px;border:1px solid rgba(74,176,220,.44);background:linear-gradient(135deg,rgba(6,16,24,.92),rgba(8,22,32,.78));box-shadow:0 8px 30px rgba(0,0,0,.24);backdrop-filter:blur(10px)}
+.city-mission-hud.visible{display:flex}
+.city-mission-kicker{color:#75c5e7;font-size:8px;font-weight:800;letter-spacing:.18em}
+.city-mission-hud strong{color:#f1f5f5;font:700 15px 'DM Sans',sans-serif;letter-spacing:.1em}
+.city-mission-hud small{color:rgba(231,240,241,.7);font-size:9px;line-height:1.5;letter-spacing:.06em}
+.city-mission-hud.complete{border-color:rgba(117,215,167,.62)}
+.city-mission-hud.complete .city-mission-kicker{color:#92e2b8}
+.map-mission circle{fill:#47b4e8;stroke:#e0f7ff;stroke-width:2;filter:drop-shadow(0 0 8px rgba(71,180,232,.7))}
+.map-mission path{fill:#102d3b}
+@media(max-width:760px){.city-mission-hud{top:78px;right:12px;padding:9px 11px;width:min(250px,calc(100vw - 24px))}}

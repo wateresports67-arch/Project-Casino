@@ -72,6 +72,13 @@ function syncPauseMenu(force = false) {
     const carY = THREE.MathUtils.clamp(435 - ((vehicle.group.position.z + 30) / 180) * 390, 20, 450);
     carMarker.setAttribute('transform', `translate(${carX.toFixed(1)} ${carY.toFixed(1)})`);
   }
+  const missionMarker = document.getElementById('pause-map-mission-marker');
+  if (missionMarker) {
+    const missionX = THREE.MathUtils.clamp(40 + ((cityMission.target.x + 110) / 220) * 740, 28, 792);
+    const missionY = THREE.MathUtils.clamp(435 - ((cityMission.target.z + 30) / 180) * 390, 20, 450);
+    missionMarker.setAttribute('transform', `translate(${missionX.toFixed(1)} ${missionY.toFixed(1)})`);
+    missionMarker.setAttribute('visibility', cityMission.active ? 'visible' : 'hidden');
+  }
   const copy = document.getElementById('pause-copy-room');
   if (copy) copy.disabled = !online;
   document.getElementById('pause-online-dot')?.classList.toggle('online', online);
@@ -1263,6 +1270,27 @@ const vehicleForward = new THREE.Vector3();
 const vehicleNextPosition = new THREE.Vector3();
 const vehicleExitOffset = new THREE.Vector3();
 
+const cityMissionWaypoint = new THREE.Group();
+const missionGlow = new THREE.MeshStandardMaterial({color:0x45b5e9,emissive:0x187aa7,emissiveIntensity:1.5,transparent:true,opacity:0.9,roughness:0.3,metalness:0.2});
+const missionCore = new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.18,3.5,10), missionGlow);
+missionCore.position.y = 1.8;
+missionCore.castShadow = false;
+cityMissionWaypoint.add(missionCore);
+const missionRing = new THREE.Mesh(new THREE.TorusGeometry(1.35,0.10,8,32), missionGlow);
+missionRing.rotation.x = Math.PI / 2;
+missionRing.position.y = 0.15;
+missionRing.castShadow = false;
+cityMissionWaypoint.add(missionRing);
+const missionCap = new THREE.Mesh(new THREE.ConeGeometry(0.58,0.75,8), missionGlow);
+missionCap.position.y = 3.95;
+missionCap.castShadow = false;
+cityMissionWaypoint.add(missionCap);
+cityMissionWaypoint.position.set(0,0,132);
+cityMissionWaypoint.visible = false;
+scene.add(cityMissionWaypoint);
+const cityMission = {active:false,completed:false,target:new THREE.Vector3(0,0,132)};
+
+
 // Add collision boundaries at the perimeter; the open entry remains passable.
 colliders.push({ minX: -36, maxX: 36, minZ: -29, maxZ: -27.7 });
 colliders.push({ minX: -37, maxX: -35.4, minZ: -28, maxZ: 28 });
@@ -1959,6 +1987,8 @@ function updateAmbientActors(dt) {
 
 const npcInteractionHint = document.querySelector('#npc-interaction-hint');
 const vehicleControlsHint = document.querySelector('#vehicle-controls-hint');
+const cityMissionHud = document.querySelector('#city-mission-hud');
+const cityMissionObjective = document.querySelector('#city-mission-objective');
 const npcDialogue = document.querySelector('#npc-dialogue');
 const npcDialogueSpeaker = document.querySelector('#npc-dialogue-speaker');
 const npcDialogueText = document.querySelector('#npc-dialogue-text');
@@ -2010,6 +2040,41 @@ function playNpcVoice(actor, line, ambient = false) {
   }
 }
 
+
+function startCityDeliveryMission(actor) {
+  if (cityMission.completed) {
+    playNpcVoice(actor, 'Thanks again for helping with that delivery. The city is yours to explore.', false);
+    return true;
+  }
+  if (cityMission.active) {
+    playNpcVoice(actor, 'The blue checkpoint is marked on your map. Head up the main road.', false);
+    return true;
+  }
+  cityMission.active = true;
+  cityMissionWaypoint.visible = true;
+  cityMissionHud?.classList.add('visible');
+  cityMissionHud?.classList.remove('complete');
+  if (cityMissionObjective) cityMissionObjective.textContent = 'Reach the blue checkpoint in the Northside District.';
+  playNpcVoice(actor, 'Could you take this parcel up to the blue checkpoint in the Northside District? I marked the destination on your map. You can walk or take the blue sedan.', false);
+  syncPauseMenu(true);
+  return true;
+}
+function updateCityMission(dt) {
+  cityMissionWaypoint.rotation.y += dt * 0.45;
+  cityMissionWaypoint.position.y = 0.06 + Math.sin(clock.elapsedTime * 2.1) * 0.10;
+  if (!cityMission.active) return;
+  const distance = Math.hypot(player.position.x - cityMission.target.x, player.position.z - cityMission.target.z);
+  if (cityMissionObjective) cityMissionObjective.textContent = `NORTHSIDE CHECKPOINT · ${Math.ceil(distance)} M`;
+  if (distance <= 5.5) {
+    cityMission.active = false;
+    cityMission.completed = true;
+    cityMissionWaypoint.visible = false;
+    cityMissionHud?.classList.add('complete');
+    if (cityMissionObjective) cityMissionObjective.textContent = 'DELIVERY COMPLETE · GREAT WORK';
+    syncPauseMenu(true);
+  }
+}
+
 function getNearestNpc(maxDistance = 4.6) {
   let nearest = null;
   let bestDistance = maxDistance;
@@ -2055,6 +2120,7 @@ function updateNpcInteraction() {
 function interactWithNearestNpc() {
   const actor = getNearestNpc(4.3);
   if (!actor) return false;
+  if (actor.name === 'Mason') return startCityDeliveryMission(actor);
   const lines = actor.lines?.length ? actor.lines : ['Welcome to Project GTA X. Enjoy exploring the city.'];
   let line = lines[Math.floor(Math.random() * lines.length)];
   if (lines.length > 1 && actor.lastLine === line) line = lines[(lines.indexOf(line) + 1) % lines.length];
@@ -2413,6 +2479,7 @@ function animate(timestamp = 0) {
   updateCameraRig(dt);
   updateAmbientActors(dt);
   updateNpcInteraction();
+  updateCityMission(dt);
   updateAmbientNpcChatter();
   updateRemotePlayers(dt);
   sendNetworkState(dt);
