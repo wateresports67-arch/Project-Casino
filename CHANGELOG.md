@@ -8,6 +8,7 @@
 - Replaced the resort floor plan with a city map showing the player, vehicle, and active mission marker.
 - Added a live MPH/gear display while driving.
 - Batched repeated city windows with instanced meshes and cached repeated box geometry to reduce draw calls and allocations.
+- Added four decorative slot-machine cabinets to the casino floor; they are static set dressing with no playable gambling.
 - Set performance-first graphics defaults: 240 FPS cap, medium quality, shadows off, and antialiasing off.
 
 ## 0.9.1 — Project GTA X rebrand and arcade cleanup

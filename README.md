@@ -14,7 +14,7 @@ A downloadable Windows desktop **third-person open-world city roleplay game** bu
   - Built from locally generated 3D geometry; not a 2D sprite and does not require external model downloads
 - Coordinated idle, walk, sprint, and jump animations with moving shoulders, elbows, hips, knees, ankles, hands, torso, and head
 - Online player avatars use the same Joe Frumple 3D model and animate walking, sprinting, and jumping from synchronized movement state
-- Indoor resort district, decorative table props, and a score-only arcade timing challenge
+- Indoor resort district, decorative table props, four static slot-machine cabinets, and a score-only arcade timing challenge
 - Grand atrium, skyline lounge, garden dining hall, gallery walk, and entrance hall
 - A populated casino floor with three staffed dealer stations and 12 seated table guests
 - Six additional walking guests/staff in the resort's public areas

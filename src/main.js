@@ -1017,6 +1017,65 @@ createGuest(4.4, -23, { coat: 0x593a43, detail: 0xd8bb8c, skin: 0xb98365, hair: 
 createGuest(-24, -2.8, { coat: 0x38534b, detail: 0xc9b98d, skin: 0xb77f62, hair: 0x211c19, pants: 0x20242c }, [[-24, -2.8], [-32, -2.8], [-32, -19], [-24, -19]], 0.56, { name: 'Daniel', lines: guestLines, speechPitch: 0.90 });
 createGuest(24, -2.8, { coat: 0x3a485a, detail: 0xd8c6a1, skin: 0xd3a483, hair: 0x44352d, pants: 0x24272e }, [[24, -2.8], [32, -2.8], [32, -19], [24, -19]], 0.56, { name: 'Mia', lines: guestLines, speechPitch: 1.16 });
 
+// Decorative arcade-style slot cabinets. These are static scenery only:
+ // no buttons, credits, wagers, random spins, payouts, or interactive gambling.
+const arcadeCabinetBody = new THREE.MeshStandardMaterial({color:0x141a22,metalness:0.48,roughness:0.34});
+const arcadeCabinetTrim = new THREE.MeshStandardMaterial({color:0x6e8792,metalness:0.78,roughness:0.24});
+const arcadeCabinetScreen = new THREE.MeshStandardMaterial({color:0x10242c,emissive:0x124b5c,emissiveIntensity:0.48,roughness:0.24,metalness:0.12});
+const arcadeCabinetLight = new THREE.MeshStandardMaterial({color:0x66d2e8,emissive:0x1a9ab9,emissiveIntensity:1.1,roughness:0.28});
+function addDecorativeArcadeCabinet(x, z, accentColor, displayText) {
+  const group = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.BoxGeometry(1.06, 2.05, 0.72), arcadeCabinetBody);
+  body.position.y = 1.03;
+  group.add(body);
+  const crown = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.19, 0.76), arcadeCabinetTrim);
+  crown.position.set(0, 2.12, 0);
+  group.add(crown);
+  const accent = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.055, 0.035), arcadeCabinetLight);
+  accent.position.set(0, 1.98, 0.38);
+  group.add(accent);
+  const displayFrame = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.72, 0.09), arcadeCabinetTrim);
+  displayFrame.position.set(0, 1.48, 0.39);
+  group.add(displayFrame);
+  const display = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.72, 0.56),
+    new THREE.MeshBasicMaterial({
+      map: textTexture(displayText, {width:512,height:384,fontSize:82,color:'#b8f1f7',glow:'#36c5df',background:'rgba(7,22,31,.96)'}),
+      toneMapped:false
+    })
+  );
+  display.position.set(0, 1.48, 0.445);
+  group.add(display);
+  const controlPanel = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.27, 0.14), arcadeCabinetTrim);
+  controlPanel.position.set(0, 0.96, 0.39);
+  group.add(controlPanel);
+  for (let i=0;i<3;i+=1) {
+    const buttonMaterial = new THREE.MeshStandardMaterial({color:[0x6bd5e7,0xd9b46f,0xb86c73][i],emissive:[0x176e80,0x73511c,0x64272d][i],emissiveIntensity:0.42,roughness:0.35});
+    const button = new THREE.Mesh(new THREE.CylinderGeometry(0.065,0.065,0.045,12),buttonMaterial);
+    button.rotation.x = Math.PI/2;
+    button.position.set(-0.22 + i*0.22,0.98,0.48);
+    group.add(button);
+  }
+  const lowerPanel = new THREE.Mesh(new THREE.BoxGeometry(0.82,0.43,0.08), arcadeCabinetTrim);
+  lowerPanel.position.set(0,0.48,0.39);
+  group.add(lowerPanel);
+  const foot = new THREE.Mesh(new THREE.BoxGeometry(0.92,0.12,0.62), arcadeCabinetBody);
+  foot.position.y = 0.06;
+  group.add(foot);
+  group.position.set(x,0,z);
+  scene.add(group);
+  // Keep the display cabinets solid to the player and camera.
+  colliders.push({minX:x-0.56,maxX:x+0.56,minZ:z-0.4,maxZ:z+0.4});
+  cameraSolids.push(group);
+  return group;
+}
+[
+  [-14.2,-24.0,0x4bbbd4,'777'],
+  [-7.2,-24.0,0xc39b62,'GEMS'],
+  [7.2,-24.0,0x7d9fc9,'ORBIT'],
+  [14.2,-24.0,0x6bbf9a,'777']
+].forEach(([x,z,accent,label]) => addDecorativeArcadeCabinet(x,z,accent,label));
+
 // Three staffed tables. Dealers stand at the short end; guests sit in the existing
 // chairs and make small conversation/observation gestures. Table props stay decorative.
 const tableCenters = [-8.5, 0, 8.5];
