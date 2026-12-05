@@ -25,7 +25,7 @@
     "wait-on": "^8.0.4"
   },
   "build": {
-    "appId": "com.projectcasino.explorer",
+    "appId": "com.ryzestudios.projectgtax",
     "productName": "Project GTA X",
     "asar": true,
     "files": [
@@ -46,13 +46,15 @@
           ]
         }
       ],
-      "icon": "assets/project-gta-x.ico"
+      "icon": "assets/project-gta-x.ico",
+      "executableName": "Project-GTA-X"
     },
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
-      "createStartMenuShortcut": true
+      "createStartMenuShortcut": true,
+      "shortcutName": "Project GTA X"
     },
     "publish": [
       {
@@ -62,7 +64,8 @@
         "releaseType": "release"
       }
     ],
-    "copyright": "Copyright © 2026 RyZe Studios"
+    "copyright": "Copyright © 2026 RyZe Studios",
+    "artifactName": "Project-GTA-X-Setup-${version}.${ext}"
   },
   "engines": {
     "node": ">=22.12.0"
