@@ -19,7 +19,7 @@ function createWindow() {
     minWidth: 1050,
     minHeight: 650,
     title: 'Project GTA X — RyZe Studios',
-    icon: path.join(__dirname, '..', 'assets', 'project-casino.ico'),
+    icon: path.join(__dirname, '..', 'assets', 'project-gta-x.ico'),
     backgroundColor: '#080c16',
     autoHideMenuBar: true,
     webPreferences: {
