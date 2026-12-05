@@ -1,3 +1,10 @@
+## 0.10.12 — Suspension and traffic impact response
+
+- Replaced shared sine-wave wheel bounce with four independent spring-damper suspension targets.
+- Each wheel now responds separately to braking, acceleration, cornering load, and small road-height variations; damage slightly weakens the suspension response.
+- Traffic vehicles now lose some speed and visibly jolt sideways/roll briefly when struck by the player's car.
+- Kept the suspension update allocation-free during gameplay and retained the shared traffic models.
+
 ## 0.10.11 — Vehicle audio
 
 - Added a synthesized engine note that rises with RPM, filtered tyre noise while sliding, and short vehicle-only impact sounds.

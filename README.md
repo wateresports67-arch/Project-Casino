@@ -2,7 +2,7 @@
 
 A downloadable Windows desktop **third-person open-world city roleplay game** built with Electron and Three.js. It uses original fictional city scenery and character assets, with a luxury resort as one location inside the wider city.
 
-## Current features (v0.10.11)
+## Current features (v0.10.12)
 
 - Third-person over-the-shoulder camera by default; press **V** to toggle first person
 - Detailed traffic cars with taxi, delivery, sport, and utility variants; the player GT3 RS includes cabin fittings and aero details
@@ -14,6 +14,8 @@ A downloadable Windows desktop **third-person open-world city roleplay game** bu
 - Instanced tyre skid marks, Shift handbrake drift, live engine RPM, and a seven-speed automatic gear readout
 - **Z** left indicator, **X** right indicator, **C** hazard lights, plus reverse lamps that illuminate automatically
 - Procedural engine revs, tyre squeal during slides, and short impact thumps, all mixed through the master and SFX settings
+- Independent spring-damper suspension at all four wheels; braking, acceleration, and cornering load each wheel separately
+- Traffic cars visibly jolt and lose a little speed when struck by the player's vehicle
 - Drive to AUTO SERVICE, stop on the repair pad, and press **R** to restore the car
 - Six additional sidewalk pedestrians with their own walking routes and dialogue
 - Three glass bus shelters with route signs, benches, and street furniture

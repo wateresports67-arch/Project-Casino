@@ -1803,6 +1803,9 @@ for (const side of [-1, 1]) {
     const pivot = new THREE.Group();
     pivot.position.set(side * 1.04, 0.41, z);
     pivot.userData.steerable = z < 0;
+    pivot.userData.front = z < 0;
+    pivot.userData.side = side;
+    pivot.userData.compression = 0;
     const tire = new THREE.Mesh(new THREE.CylinderGeometry(0.39, 0.39, 0.28, 16), vehicleRubber);
     tire.rotation.z = Math.PI / 2;
     tire.castShadow = false;
@@ -2220,7 +2223,7 @@ function createTrafficCar(x, z, heading, speed, color, direction, style = 'sedan
   }
   scene.add(group);
   const wheels = group.children.filter(child => child.isGroup);
-  return { group, wheels, speed, currentSpeed: speed, direction, style, zLane: z, minX: -242, maxX: 242 };
+  return { group, wheels, speed, currentSpeed: speed, direction, style, zLane: z, bumpOffset: 0, impactRoll: 0, minX: -242, maxX: 242 };
 }
 const cityTraffic = [
   createTrafficCar(-188, 51, -Math.PI / 2, 7.8, 0x526b83, 1, 'taxi'),
@@ -2297,6 +2300,10 @@ function updateCityTraffic(dt) {
         trafficCar.group.position.x = nextX;
       }
     }
+    trafficCar.bumpOffset = THREE.MathUtils.damp(trafficCar.bumpOffset || 0, 0, 5.2, dt);
+    trafficCar.impactRoll = THREE.MathUtils.damp(trafficCar.impactRoll || 0, 0, 7.0, dt);
+    trafficCar.group.position.z = trafficCar.zLane + trafficCar.bumpOffset;
+    trafficCar.group.rotation.z = trafficCar.impactRoll;
     for (const wheel of trafficCar.wheels) wheel.rotation.x += (trafficCar.currentSpeed ?? trafficCar.speed) * dt / 0.39;
   }
 }
@@ -2606,7 +2613,15 @@ function updateVehicleDriving(dt, pad, leftX, leftY) {
     (trafficContact ? Math.abs(trafficContact.currentSpeed || trafficContact.speed) * 0.38 : 0);
   if (!pedestrianAhead && !hardContact) vehicle.group.position.copy(vehicleNextPosition);
   else {
-    if (hardContact) applyVehicleImpact(impactSpeed, blockedX || blockedByTraffic ? 'side' : (vehicle.speed >= 0 ? 'front' : 'rear'));
+    if (hardContact) {
+      applyVehicleImpact(impactSpeed, blockedX || blockedByTraffic ? 'side' : (vehicle.speed >= 0 ? 'front' : 'rear'));
+      if (trafficContact) {
+        const bumpDirection = Math.sign(vehicle.lateralSpeed || vehicle.steering || 1);
+        trafficContact.currentSpeed = Math.max(0, (trafficContact.currentSpeed ?? trafficContact.speed) - Math.max(0, impactSpeed - 4) * 0.16);
+        trafficContact.bumpOffset = THREE.MathUtils.clamp((trafficContact.bumpOffset || 0) + bumpDirection * Math.min(0.58, impactSpeed * 0.014), -0.62, 0.62);
+        trafficContact.impactRoll = bumpDirection * Math.min(0.12, impactSpeed * 0.0038);
+      }
+    }
     if (!pedestrianAhead && !blockedX && !blockedByTraffic && !cornerOnlyContact) vehicle.group.position.x = vehicleNextPosition.x;
     if (!pedestrianAhead && !blockedZ && !blockedByTraffic && !cornerOnlyContact) vehicle.group.position.z = vehicleNextPosition.z;
     if (pedestrianAhead && !hardContact) vehicle.speed = THREE.MathUtils.damp(vehicle.speed, 0, 18, dt);
@@ -2622,19 +2637,37 @@ function updateVehicleDriving(dt, pad, leftX, leftY) {
   vehicle.bodyPitch = THREE.MathUtils.damp(vehicle.bodyPitch, targetPitch, 7.5, dt);
   vehicle.bodyRoll = THREE.MathUtils.damp(vehicle.bodyRoll, targetRoll, 8.5, dt);
   vehicle.suspensionPhase += dt * (5 + speedRatio * 8);
-  const suspension = Math.sin(vehicle.suspensionPhase) * 0.012 * speedRatio;
-  vehicle.group.position.y = THREE.MathUtils.damp(vehicle.group.position.y, suspension, 12, dt);
   vehicle.group.rotation.y = vehicle.heading;
   vehicle.group.rotation.x = vehicle.bodyPitch;
   vehicle.group.rotation.z = vehicle.bodyRoll;
   vehicleSmokeGroup.position.y = 1.30 + Math.sin(clock.elapsedTime * 4.1) * 0.06;
   vehicleSmokeGroup.rotation.y += dt * 0.35;
+
+  // Four independent spring targets respond to braking, acceleration, cornering,
+  // and tiny deterministic road-height variation instead of a shared sine bounce.
+  let averageCompression = 0;
+  const frontLoad = braking ? 0.026 : Math.max(0, -longitudinalAcceleration) * 0.00125;
+  const rearLoad = Math.max(0, longitudinalAcceleration) * 0.00125 + (handbrake ? 0.004 : 0);
+  const lateralLoad = THREE.MathUtils.clamp(vehicle.steering * speedRatio * 0.024, -0.032, 0.032);
+  const suspensionHealth = Math.max(0.58, 1 - vehicle.damage * 0.0042);
   for (let i = 0; i < vehicle.wheels.length; i += 1) {
     const wheel = vehicle.wheels[i];
+    const roadRipple = Math.sin(
+      (vehicle.group.position.x + wheel.userData.side * 1.2) * 0.15 +
+      (vehicle.group.position.z + (wheel.userData.front ? -1.45 : 1.45)) * 0.19
+    ) * 0.0045;
+    const axleLoad = wheel.userData.front ? frontLoad : rearLoad;
+    const outsideLoad = -wheel.userData.side * lateralLoad;
+    const springTarget = THREE.MathUtils.clamp((0.003 + axleLoad + outsideLoad + roadRipple) * suspensionHealth, -0.018, 0.062);
+    wheel.userData.compression = THREE.MathUtils.damp(wheel.userData.compression || 0, springTarget, 15.5, dt);
+    averageCompression += wheel.userData.compression;
     wheel.rotation.x += vehicle.speed * dt / 0.39;
     wheel.rotation.y = wheel.userData.steerable ? -vehicle.steering * 0.34 : 0;
-    wheel.position.y = 0.41 + Math.sin(vehicle.suspensionPhase + i * Math.PI) * 0.022 * speedRatio;
+    wheel.position.y = 0.41 + wheel.userData.compression;
   }
+  averageCompression /= Math.max(1, vehicle.wheels.length);
+  const bodySettle = -averageCompression * 0.22 + Math.sin(vehicle.suspensionPhase) * 0.0025 * speedRatio;
+  vehicle.group.position.y = THREE.MathUtils.damp(vehicle.group.position.y, bodySettle, 12, dt);
   stampVehicleSkids(dt);
 
   player.position.copy(vehicle.group.position);
