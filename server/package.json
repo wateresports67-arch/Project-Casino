@@ -1,0 +1,17 @@
+{
+  "name": "project-casino-multiplayer-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Room-based WebSocket presence and movement sync for Project Casino exploration mode.",
+  "main": "index.cjs",
+  "scripts": {
+    "start": "node index.cjs",
+    "dev": "node --watch index.cjs"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  }
+}

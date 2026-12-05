@@ -1,0 +1,120 @@
+# Project Casino
+
+A downloadable Windows desktop **multiplayer resort-exploration game** built with Electron and Three.js. The visual setting is a fictional luxury casino resort. It is designed for walking around and exploring together; casino tables and roulette props are decorative scenery only.
+
+## Current features (v0.9.0)
+
+- Third-person over-the-shoulder camera by default; press **V** to toggle first person
+- Remappable keyboard actions for movement, sprint, jump, camera switching, and pause
+- Controller movement and right-stick camera look, with remappable action buttons and adjustable stick deadzone
+- Camera-relative movement, mouse look, remappable keyboard defaults (WASD, Shift, Space, V, Esc), and mouse-wheel camera zoom
+- Camera smoothing, zoom, and obstruction checks
+- Joe Frumple: original articulated 3D character in a fitted dark suit, white shirt, dark tie, and dress shoes
+  - Built from locally generated 3D geometry; not a 2D sprite and does not require external model downloads
+- Coordinated idle, walk, sprint, and jump animations with moving shoulders, elbows, hips, knees, ankles, hands, torso, and head
+- Online player avatars use the same Joe Frumple 3D model and animate walking, sprinting, and jumping from synchronized movement state
+- Main casino floor with decorative roulette-table props (not playable)
+- Grand atrium, skyline lounge, garden dining hall, gallery walk, and entrance hall
+- A populated casino floor with three staffed dealer stations and 12 seated table guests
+- Six additional walking guests/staff in the resort's public areas
+- Idle breathing, head turns, seated conversation gestures, dealer presentation gestures, and walking cycles
+- Nearby NPC interaction: approach a dealer or guest and press **E** for a voiced line and subtitle
+- NPC voice lines use the computer's built-in English speech voice when available; voice/master volume and subtitle settings apply, with subtitles as fallback
+- Cinematic RyZe Studios splash, loading artwork carousel, and GTA-inspired Project Casino title screen using the five supplied Joe Frumple reference images
+- **Online room multiplayer:** create a private six-character room code or join a friend's code
+- Up to 12 players per room; remote avatars interpolate smoothly and show player names
+- No accounts, chat, wagering, payouts, gambling currency, or real-money features
+- Full-screen classic open-world-inspired pause menu with MAP, BRIEF, STATS, ONLINE, SETTINGS, and GAME sections
+- Resort directory map with a live position marker, session timer, local/online player count, and room-code copy
+- Keyboard navigation between pause tabs, Escape-to-resume, Settings access, and Return to Title action
+- Windows desktop shell and NSIS installer configuration
+
+## Requirements
+
+- Node.js 22.12 or newer (Node 24 LTS is also suitable)
+- Internet access for the first dependency install
+
+## Run locally on Windows
+
+1. Extract the project folder.
+2. Double-click `START_GAME.bat`.
+3. The script installs desktop and multiplayer dependencies, starts the local WebSocket server, then opens the desktop game.
+4. To test two players on the same computer, launch a second copy of the game and use the same local server URL and room code.
+
+You can also run the commands manually in PowerShell:
+
+```powershell
+npm install
+npm --prefix server install
+npm run dev
+```
+
+The local server URL in the lobby is `ws://127.0.0.1:3001/ws`. It is only reachable from the same computer. It is not an internet address.
+
+## Let friends join from anywhere
+
+The multiplayer server must be deployed to a public host with WebSocket support. The included `render.yaml` is a deployment blueprint for a small Node Web Service.
+
+1. Put the full project in a Git repository you control.
+2. In Render, create a new Blueprint from that repository and let it read `render.yaml` (or create a Node Web Service with root directory `server`, build command `npm install`, and start command `npm start`).
+3. Wait for the service to deploy. Its public address will look like `https://YOUR-SERVICE.onrender.com`.
+4. Open Project Casino and paste that address into **MULTIPLAYER SERVER**. The game converts an `https://` address to `wss://` and adds `/ws` automatically.
+5. Click **CREATE ROOM**, then use **COPY** to copy the room code. Send your friends both the server address and the room code.
+6. Your friends enter the same server address and room code, then click **JOIN ROOM**.
+
+Use the secure `wss://` connection for internet servers. Do not share your room code publicly; anyone who has it can join while the room is open. The server currently supports up to 12 players per room. There is no built-in text chat.
+
+### Hosting notes
+
+- The server keeps room/player state in memory. Rooms disappear if the server restarts or all players leave.
+- Render free web services may spin down after 15 minutes without incoming traffic. An idle server can take around a minute to wake up; players actively connected to a room send regular movement/keepalive updates.
+- This is an early multiplayer prototype. It has basic server-side bounds and rate checks, not accounts, moderation tools, persistent profiles, or protection against every form of cheating.
+
+## Get a normal Windows installer
+
+This source project does not include a compiled installer. The easiest route is to use the included GitHub Actions Windows build. Follow [GET_INSTALLER.md](GET_INSTALLER.md): upload this project to a GitHub repository, run **Build Project Casino Windows Installer** from the Actions tab, then download the installer artifact. The resulting `Project Casino Setup 0.9.0.exe` installs like a normal Windows app and creates desktop and Start Menu shortcuts. Players do not need Node.js.
+
+For developers building directly on Windows, run `npm install` and then `npm run dist:win`; the `.exe` is written to `release/`.
+
+## Controls
+
+- **W / A / S / D** — move
+- **Mouse** — look / rotate camera
+- **Mouse wheel** — third-person camera zoom
+- **V** — switch third-/first-person view
+- **Shift** — sprint
+- **Space** — jump
+- **E** — talk to nearby casino staff and guests
+- **Esc** — pause / release mouse
+
+## Project layout
+
+```text
+project-casino/
+  assets/                 # Project Casino logo (SVG, PNG, ICO)
+  electron/               # Desktop shell
+  references/             # User-provided visual references
+  server/                 # Public WebSocket multiplayer server
+  src/                    # Three.js game, Joe Frumple model/animation, NPC crowd and styles
+  index.html
+  package.json
+  render.yaml             # Multiplayer server deployment blueprint
+  START_GAME.bat
+  BUILD_WINDOWS_EXE.bat
+  MULTIPLAYER_SETUP.md
+```
+
+## Important scope
+
+This is a shared exploration prototype. Tables, roulette wheels, chips, and casino-style furnishings are decorative environmental props only. Do not add betting, wagering, odds, gambling currency, payments, payouts, cash-out, or real-money features.
+
+
+## Pause menu
+Press **Esc** during play to open the full-screen pause menu. Use the top tabs to view the resort map, exploration brief, session statistics, online room details, settings, and game actions. Use **Left/Right Arrow** to change sections and **Esc** to resume. The pause menu is a custom Project Casino design inspired by classic open-world pause layouts; it is not a copy of the original GTA interface.
+
+Settings and updates
+Open **Settings** from the title screen or pause menu for display, graphics, FPS, FOV, audio preferences, remappable keyboard controls, controller help, accessibility, and update controls. Preferences are saved locally. The mute-when-background option is connected to the Electron window audio mute control. Separate audio mix levels and subtitle preferences are saved. NPC dialogue is spoken using the operating system speech voice when available and displayed through configurable subtitles. Keyboard actions and main gamepad buttons can be remapped; controller stick deadzone is adjustable. See [UPDATE_SETUP.md](UPDATE_SETUP.md) for the one-time GitHub Releases setup needed for automatic updates. The Windows installer creates desktop and Start Menu shortcuts. See [TEST_CHECKLIST.md](TEST_CHECKLIST.md) for verified source checks and remaining Windows tests.
+
+
+## Final build notes
+See [FINAL_BUILD_NOTES.md](FINAL_BUILD_NOTES.md) for the Windows first-run steps, installer build instructions, multiplayer hosting requirements, update publishing steps, and exact verification status for v0.9.0.

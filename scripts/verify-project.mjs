@@ -1,0 +1,69 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const read = relative => fs.readFileSync(path.join(root, relative), 'utf8');
+const exists = relative => fs.existsSync(path.join(root, relative));
+const errors = [];
+const warn = [];
+
+const pkg = JSON.parse(read('package.json'));
+const html = read('index.html');
+const main = read('src/main.js');
+const css = read('src/style.css');
+
+if (pkg.name !== 'project-casino') errors.push('package.json name must remain project-casino.');
+if (pkg.version !== '0.9.0') errors.push(`Expected package version 0.9.0, found ${pkg.version}.`);
+if (pkg.main !== 'electron/main.cjs') errors.push('Electron entry point is missing or incorrect.');
+
+const ids = [...html.matchAll(/\bid=["']([^"']+)["']/g)].map(match => match[1]);
+const duplicates = ids.filter((id, index) => ids.indexOf(id) !== index);
+if (duplicates.length) errors.push(`Duplicate HTML IDs: ${[...new Set(duplicates)].join(', ')}`);
+const idSet = new Set(ids);
+for (const match of main.matchAll(/document\.querySelector\(['"]#([^'"]+)['"]\)/g)) {
+  if (!idSet.has(match[1])) errors.push(`src/main.js queries missing #${match[1]}.`);
+}
+for (const required of [
+  'pause-screen','pause-map-player-marker','pause-current-location','pause-session-time',
+  'pause-copy-room','pause-return-title','pause-resume-map','pause-open-settings',
+  'resume-button','settings-screen','start-screen'
+]) if (!idSet.has(required)) errors.push(`Missing required pause/game element #${required}.`);
+
+for (const required of [
+  'data-pause-tab="map"','data-pause-tab="brief"','data-pause-tab="stats"',
+  'data-pause-tab="online"','data-pause-tab="settings"','data-pause-tab="game"',
+  'id="pause-map-player-marker"','id="pause-copy-room"'
+]) if (!html.includes(required)) errors.push(`Missing pause menu markup: ${required}`);
+
+for (const relative of [
+  'index.html','src/main.js','src/joe-frumple.js','src/style.css','electron/main.cjs',
+  'electron/preload.cjs','server/index.cjs','server/package.json','render.yaml',
+  'assets/project-casino-logo.png','assets/project-casino.ico','START_GAME.bat',
+  'BUILD_WINDOWS_EXE.bat','MULTIPLAYER_SETUP.md','UPDATE_SETUP.md'
+]) if (!exists(relative)) errors.push(`Missing project file: ${relative}`);
+
+for (const file of [
+  'joe-frumple-reference-01-suited-portrait.png',
+  'joe-frumple-reference-02-walking-suit.png',
+  'joe-frumple-reference-03-stylized-suit.png',
+  'joe-frumple-reference-04-full-outfit.png',
+  'joe-frumple-reference-05-suit-character.png'
+]) if (!exists(`public/assets/loading/${file}`)) errors.push(`Missing loading image public/assets/loading/${file}`);
+
+for (const selector of ['.pause-screen','.pause-nav','.pause-map-layout','.pause-page.active','.pause-footer']) {
+  if (!css.includes(selector)) errors.push(`Missing pause-menu styling ${selector}.`);
+}
+if (pkg.build?.nsis?.createDesktopShortcut !== true) errors.push('Windows installer desktop shortcut is not enabled.');
+if (pkg.build?.nsis?.createStartMenuShortcut !== true) errors.push('Windows installer Start Menu shortcut is not enabled.');
+if (pkg.publish?.[0]?.owner === 'YOUR_GITHUB_USERNAME') warn.push('Automatic updates still need the real GitHub owner set in package.json.');
+if (!exists('package-lock.json')) warn.push('No npm package-lock.json yet; Windows first launch will resolve dependencies from package.json.');
+
+if (errors.length) {
+  console.error('PROJECT VERIFICATION FAILED');
+  for (const error of errors) console.error(`- ${error}`);
+  process.exit(1);
+}
+console.log(`Project Casino ${pkg.version}: structural verification passed (${ids.length} unique HTML IDs).`);
+console.log('Pause menu sections, controls, map marker, local assets, server files, installer shortcuts, and source files are present.');
+for (const item of warn) console.warn(`WARNING: ${item}`);

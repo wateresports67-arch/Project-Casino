@@ -1,0 +1,11 @@
+This is the existing Project Casino Windows desktop game project. Read README.md, MULTIPLAYER_SETUP.md, and CLAUDE_HANDOFF.md, then inspect the current codebase before editing. Work directly in these files; do not restart from scratch or turn it into a website-only project.
+
+The desktop product name must remain Project Casino. Use the logo assets in assets/ for the app icon and in-game branding. Do not replace them with a new logo without asking.
+
+The game is a shared luxury resort exploration experience. Keep third-person over-the-shoulder view by default, a visible player character, V to switch first/third person, WASD movement, mouse camera, Shift sprint, Space jump, and Esc pause. Improve the procedural placeholder avatar and movement while preserving current controls.
+
+Online multiplayer is implemented in server/index.cjs and the lobby in src/main.js. Review and test the room create/join flow, room-code display/copy, 12-player room limit, remote avatar interpolation, disconnect behavior, and public wss:// server setup. Do not remove the multiplayer server or replace it with local-only networking.
+
+Use references/ for visual guidance: casino atmosphere, roulette wheel appearance, and third-person player perspective. Casino tables and roulette props are scenery only. Do not implement betting, wagering, odds, payouts, cash-out, gambling currency, or real-money features.
+
+Run npm install, npm --prefix server install, npm run check, npm run build, and test two clients with the same local room. If Windows is available, test npm run dist:win. Report exact tests completed and any remaining limitations; do not claim an .exe or deployment is complete unless it was actually built/deployed.

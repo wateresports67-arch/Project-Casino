@@ -1,0 +1,56 @@
+# Changelog
+
+## 0.9.0 — Classic pause menu
+- Added a full-screen pause interface with MAP, BRIEF, STATS, ONLINE, SETTINGS, and GAME tabs.
+- Added a custom resort directory map with a live player-position marker.
+- Added live session time, current area, room status, room code copy, and online player count.
+- Added keyboard navigation between pause tabs and Escape-to-resume behavior.
+- Added functional resume, settings, and return-to-title actions.
+- Kept the original Three.js world rendered behind the translucent pause overlay.
+- Updated package and installed-version metadata to 0.9.0.
+
+
+## 0.8.0 — Living casino floor and cinematic presentation
+- Added a cinematic RyZe Studios splash, loading artwork rotation, and Project Casino title screen using the five supplied Joe Frumple reference images.
+- Added three staffed dealer positions and 12 seated guests around the decorative roulette displays.
+- Retained six walking guests/staff and improved the shared NPC rig with seated poses, idle breathing, head turns, table-watching gestures, and dealer presentation motions.
+- Added named NPC interactions: approach within range and press E to hear a contextual line.
+- Added on-device speech-synthesis voice lines with configurable voice/master volume and subtitle size/background opacity; subtitles remain available if speech synthesis is unavailable.
+- Cached NPC geometry/materials and limited crowd shadow casters to preserve performance on mid-range PCs.
+- Updated project version and installed-version display to 0.8.0.
+
+## 0.6.0 — Joe Frumple protagonist update
+- Replaced the hoodie/backpack placeholder with Joe Frumple, an original articulated 3D character in a dark tailored suit, waistcoat, white shirt, dark tie, short dark hair, and formal shoes.
+- Added suit lapels, collar, tie, pocket square, buttons, cuffs, wristwatch, facial features, and rear tailoring seams designed for the over-the-shoulder camera view.
+- Added coordinated idle, walk, sprint, and jump animation across shoulders, elbows, hips, knees, ankles, hands, torso, and head.
+- Reused the Joe Frumple model for online players and synchronized sprint, grounded, and vertical movement state for remote animation.
+- Cached reusable character geometry/materials and fixed remote-player cleanup so shared character materials remain intact.
+- Set the default player name to Joe Frumple and included the five supplied character reference images.
+
+## 0.5.0 — Controls and accessibility pass
+- Added remappable keyboard bindings for movement, sprint, jump, camera switching, and pause.
+- Added standard gamepad movement and right-stick camera look.
+- Added remappable controller buttons and an adjustable stick deadzone.
+- Added connected-controller status to Settings and background mute integration.
+- Fixed the release workflow so it does not require a lockfile for npm caching.
+
+## 0.4.0 — Settings and update foundation
+- Added in-game Settings accessible from title and pause screens.
+- Added display mode, graphics quality, render scale, FPS cap, FOV, and shadow controls.
+- Added saved audio mixer preferences, sensitivity, look inversion, subtitle, and accessibility preferences.
+- Added update check/download/install UI for packaged desktop builds.
+- Added electron-updater and a GitHub Actions Windows release workflow.
+- Preserved NSIS desktop and Start Menu shortcut configuration.
+
+## 0.3.0 — Project Casino
+- Renamed the desktop product, window title, installer, and shortcut to Project Casino.
+- Added Project Casino logo assets in SVG, PNG, and ICO formats.
+- Added an online multiplayer lobby with player names, room creation, room-code joining, and copy-code support.
+- Added a room-based WebSocket server with up to 12 players per room, movement validation, packet-size limits, and rate limiting.
+- Added remote player avatars, name tags, interpolation, and movement animations.
+- Added a Render deployment blueprint and multiplayer setup guide.
+- Kept casino props decorative; this is a shared exploration game, not a wagering game.
+
+## 0.2.0 — Casino floor and camera update
+- Added a casino floor with decorative roulette tables and guest NPCs.
+- Improved third-person camera follow and collision.

@@ -1,0 +1,2070 @@
+import "./style.css";
+import * as THREE from 'three';
+import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
+import { createJoeFrumple, animateJoeFrumple } from './joe-frumple.js';
+
+const root = document.querySelector('#game-root');
+const loadingScreen = document.querySelector('#loading-screen');
+const cinematicArtworkFiles = [
+  'joe-frumple-reference-01-suited-portrait.png',
+  'joe-frumple-reference-02-walking-suit.png',
+  'joe-frumple-reference-03-stylized-suit.png',
+  'joe-frumple-reference-04-full-outfit.png',
+  'joe-frumple-reference-05-suit-character.png'
+];
+let startArtworkIndex = 0;
+let loadingArtworkIndex = 0;
+let startArtworkTimer = null;
+let loadingArtworkTimer = null;
+
+function cinematicArtworkUrl(index) {
+  const file = cinematicArtworkFiles[index % cinematicArtworkFiles.length];
+  return `${import.meta.env.BASE_URL}assets/loading/${file}`;
+}
+
+function setCinematicArtwork(prefix, index) {
+  const image = document.querySelector(`#${prefix}-art-image`);
+  const blur = document.querySelector(`#${prefix}-art-blur`);
+  if (!image) return;
+  const nextUrl = cinematicArtworkUrl(index);
+  const preloader = new Image();
+  preloader.onload = () => {
+    image.classList.add('changing');
+    blur?.classList.add('changing');
+    window.setTimeout(() => {
+      image.src = nextUrl;
+      if (blur) blur.src = nextUrl;
+      image.classList.remove('changing');
+      blur?.classList.remove('changing');
+    }, 260);
+  };
+  preloader.onerror = () => {
+    image.src = nextUrl;
+    if (blur) blur.src = nextUrl;
+    image.classList.remove('changing');
+    blur?.classList.remove('changing');
+  };
+  preloader.src = nextUrl;
+
+  const counter = document.querySelector(`#${prefix}-art-index`);
+  if (counter) counter.textContent = `${String((index % cinematicArtworkFiles.length) + 1).padStart(2, '0')} / ${String(cinematicArtworkFiles.length).padStart(2, '0')}`;
+}
+
+function preloadCinematicArtwork() {
+  return Promise.all(cinematicArtworkFiles.map(file => new Promise(resolve => {
+    const image = new Image();
+    image.onload = resolve;
+    image.onerror = resolve;
+    image.src = cinematicArtworkUrl(cinematicArtworkFiles.indexOf(file));
+  })));
+}
+
+async function revealCinematicTitleScreen() {
+  const minimumSplashTime = new Promise(resolve => window.setTimeout(resolve, 2300));
+  loadingArtworkTimer = window.setInterval(() => {
+    loadingArtworkIndex = (loadingArtworkIndex + 1) % cinematicArtworkFiles.length;
+    setCinematicArtwork('loading', loadingArtworkIndex);
+  }, 1050);
+  await Promise.all([preloadCinematicArtwork(), minimumSplashTime]);
+  if (loadingArtworkTimer) window.clearInterval(loadingArtworkTimer);
+  loadingScreen.classList.add('hidden');
+  startScreen.classList.add('visible');
+  startArtworkTimer = window.setInterval(() => {
+    startArtworkIndex = (startArtworkIndex + 1) % cinematicArtworkFiles.length;
+    setCinematicArtwork('start', startArtworkIndex);
+  }, 7200);
+}
+const startScreen = document.querySelector('#start-screen');
+const pauseScreen = document.querySelector('#pause-screen');
+const startButton = document.querySelector('#start-button');
+const resumeButton = document.querySelector('#resume-button');
+const pauseTabs = [...document.querySelectorAll('.pause-tab')];
+const pausePages = [...document.querySelectorAll('.pause-page')];
+let activePauseTab = 'map';
+let lastPauseSyncAt = 0;
+
+function formatSessionTime() {
+  if (!sessionStartedAt) return '00:00';
+  const total = Math.max(0, Math.floor((performance.now() - sessionStartedAt) / 1000));
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  const seconds = total % 60;
+  return hours > 0
+    ? `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`
+    : `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+}
+
+function syncPauseMenu(force = false) {
+  const now = performance.now();
+  if (!force && now - lastPauseSyncAt < 900) return;
+  lastPauseSyncAt = now;
+  const currentArea = locationLabel?.textContent || 'THE GRAND ATRIUM';
+  const online = Boolean(network.joined);
+  const roomCount = online ? network.remotePlayers.size + 1 : 1;
+  const setText = (id, value) => { const node = document.getElementById(id); if (node) node.textContent = value; };
+  setText('pause-current-location', currentArea);
+  setText('pause-stat-area', currentArea.replace(/^THE /, ''));
+  setText('pause-session-time', formatSessionTime());
+  setText('pause-stat-time', formatSessionTime());
+  setText('pause-player-count', String(roomCount));
+  setText('pause-stat-players', String(roomCount));
+  setText('pause-session-status', online ? 'ONLINE SESSION' : 'SOLO SESSION');
+  setText('pause-room-status', online ? `ROOM ${network.roomCode}` : 'NOT IN A ROOM');
+  setText('pause-online-title', online ? 'CONNECTED TO A PRIVATE ROOM' : 'PLAYING SOLO');
+  setText('pause-online-description', online
+    ? `${roomCount} player${roomCount === 1 ? '' : 's'} in your room. Share the room code and server address with your friends.`
+    : 'Create or join a room from the title screen to meet friends in the resort.');
+  setText('pause-online-code', online ? network.roomCode : '— — — — — —');
+  setText('pause-online-server', online ? (serverUrlInput?.value || 'Connected server') : 'Not connected');
+  const marker = document.getElementById('pause-map-player-marker');
+  const markerLabel = document.getElementById('pause-map-player-label');
+  if (marker && typeof player !== 'undefined') {
+    const mapX = THREE.MathUtils.clamp(40 + ((player.position.x + 35) / 70) * 740, 28, 792);
+    const mapY = THREE.MathUtils.clamp(24 + ((player.position.z + 27) / 56) * 420, 20, 450);
+    marker.setAttribute('transform', `translate(${mapX.toFixed(1)} ${mapY.toFixed(1)})`);
+    if (markerLabel) {
+      markerLabel.setAttribute('x', String(Math.min(mapX + 25, 690)));
+      markerLabel.setAttribute('y', String(Math.max(22, mapY + 4)));
+    }
+  }
+  const copy = document.getElementById('pause-copy-room');
+  if (copy) copy.disabled = !online;
+  document.getElementById('pause-online-dot')?.classList.toggle('online', online);
+  document.querySelector('.pause-live-dot')?.classList.toggle('online', online);
+  document.getElementById('pause-session-status')?.classList.toggle('online', online);
+}
+
+function setPauseTab(name) {
+  if (name === 'settings') {
+    openSettings('pause');
+    return;
+  }
+  activePauseTab = name;
+  pauseTabs.forEach(tab => {
+    const selected = tab.dataset.pauseTab === name;
+    tab.classList.toggle('active', selected);
+    tab.setAttribute('aria-selected', selected ? 'true' : 'false');
+    tab.tabIndex = selected ? 0 : -1;
+  });
+  pausePages.forEach(page => page.classList.toggle('active', page.dataset.pausePage === name));
+  syncPauseMenu(true);
+}
+
+pauseTabs.forEach(tab => tab.addEventListener('click', () => setPauseTab(tab.dataset.pauseTab)));
+document.querySelector('#pause-resume-map').addEventListener('click', startExploring);
+document.querySelector('#pause-open-settings').addEventListener('click', () => openSettings('pause'));
+document.querySelector('#pause-copy-room').addEventListener('click', async () => {
+  if (!network.joined || !network.roomCode) return;
+  try {
+    await navigator.clipboard.writeText(network.roomCode);
+    document.querySelector('#pause-copy-room').textContent = 'COPIED';
+  } catch {
+    document.querySelector('#pause-online-code').focus?.();
+    document.querySelector('#pause-copy-room').textContent = network.roomCode;
+  }
+});
+document.querySelector('#pause-return-title').addEventListener('click', () => {
+  keys.clear();
+  if (network.socket && (network.socket.readyState === WebSocket.OPEN || network.socket.readyState === WebSocket.CONNECTING)) {
+    network.socket.close(1000, 'Returned to title');
+  }
+  pauseScreen.classList.remove('visible');
+  settingsScreen.classList.remove('visible');
+  hud.classList.remove('active');
+  startScreen.classList.add('visible');
+  if (!startArtworkTimer) {
+    startArtworkTimer = window.setInterval(() => {
+      startArtworkIndex = (startArtworkIndex + 1) % cinematicArtworkFiles.length;
+      setCinematicArtwork('start', startArtworkIndex);
+    }, 7200);
+  }
+});
+const locationLabel = document.querySelector('#location-label');
+const fpsCounter = document.querySelector('#fps-counter');
+const hud = document.querySelector('#hud');
+const viewModeLabel = document.querySelector('#view-mode-label');
+const networkHudStatus = document.querySelector('#network-hud-status');
+const multiplayerStatus = document.querySelector('#multiplayer-status');
+const connectionStatus = document.querySelector('#connection-status');
+const playerNameInput = document.querySelector('#player-name');
+const roomCodeInput = document.querySelector('#room-code');
+const serverUrlInput = document.querySelector('#server-url');
+const createRoomButton = document.querySelector('#create-room');
+const joinRoomButton = document.querySelector('#join-room');
+const copyRoomCodeButton = document.querySelector('#copy-room-code');
+const settingsScreen = document.querySelector('#settings-screen');
+const settingsStatus = document.querySelector('#update-status');
+const fpsSelect = document.querySelector('#setting-fps');
+const scaleSlider = document.querySelector('#setting-scale');
+const qualitySelect = document.querySelector('#setting-quality');
+const defaultKeybinds = {
+  forward: 'KeyW', backward: 'KeyS', left: 'KeyA', right: 'KeyD',
+  sprint: 'ShiftLeft', jump: 'Space', switchCamera: 'KeyV', pause: 'Escape'
+};
+const settingsDefaults = {
+  displayMode: 'windowed', quality: 'high', scale: 100, fps: 120, fov: 90,
+  shadows: true, antialias: true, motionBlur: false,
+  master: 100, music: 80, sfx: 100, voice: 100, muteBackground: false,
+  sensitivity: 100, invertX: false, invertY: false,
+  subtitleSize: 'medium', subtitleOpacity: 70, colorFilter: 'none', reduceShake: true, tapPrompts: true,
+  keybinds: { ...defaultKeybinds },
+  gamepadButtons: { jump: 0, sprint: 10, switchCamera: 3, pause: 9 },
+  gamepadDeadzone: 16
+};
+let gameSettings = { ...settingsDefaults };
+try {
+  const savedSettings = JSON.parse(localStorage.getItem('projectCasinoSettings') || '{}');
+  gameSettings = {
+    ...settingsDefaults,
+    ...savedSettings,
+    keybinds: { ...defaultKeybinds, ...(savedSettings.keybinds || {}) },
+    gamepadButtons: { ...settingsDefaults.gamepadButtons, ...(savedSettings.gamepadButtons || {}) }
+  };
+} catch {}
+let listeningForBinding = null;
+let settingsReturnScreen = 'start';
+let lastRenderAt = 0;
+let updateAvailable = false;
+let sessionStartedAt = 0;
+
+// Multiplayer shares exploration positions only. Roulette and other casino props remain decorative scenery.
+const network = {
+  socket: null,
+  connected: false,
+  joined: false,
+  clientId: null,
+  roomCode: '',
+  displayName: 'Player',
+  sendAccumulator: 0,
+  remotePlayers: new Map()
+};
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x080c16);
+scene.fog = new THREE.Fog(0x080c16, 48, 145);
+
+const camera = new THREE.PerspectiveCamera(gameSettings.fov, window.innerWidth / window.innerHeight, 0.08, 240);
+camera.position.set(0, 1.7, 18);
+
+const renderer = new THREE.WebGLRenderer({ antialias: Boolean(gameSettings.antialias), powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.7) * (gameSettings.scale / 100));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = gameSettings.shadows;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.13;
+root.appendChild(renderer.domElement);
+
+const controls = new PointerLockControls(camera, renderer.domElement);
+controls.pointerSpeed = gameSettings.sensitivity / 100;
+camera.rotation.order = 'YXZ';
+camera.rotation.x = -0.12;
+const clock = new THREE.Clock();
+const colliders = [];
+const cameraSolids = [];
+const animatedObjects = [];
+const ambientActors = [];
+const rotatingObjects = [];
+const roomMarkers = [
+  { name: 'THE CASINO FLOOR', x1: -17, x2: 17, z1: -24, z2: -5 },
+  { name: 'THE GRAND ATRIUM', x1: -20, x2: 20, z1: 2, z2: 26 },
+  { name: 'THE SKYLINE LOUNGE', x1: -35, x2: -18, z1: -22, z2: 1 },
+  { name: 'THE GARDEN DINING HALL', x1: 18, x2: 35, z1: -22, z2: 1 },
+  { name: 'THE GALLERY WALK', x1: -17, x2: 17, z1: -4.5, z2: 2 },
+  { name: 'THE ENTRANCE HALL', x1: -17, x2: 17, z1: 20, z2: 28 }
+];
+
+const mats = {
+  midnight: new THREE.MeshStandardMaterial({ color: 0x101a2b, roughness: 0.38, metalness: 0.35 }),
+  wall: new THREE.MeshStandardMaterial({ color: 0x202b3d, roughness: 0.82, metalness: 0.12 }),
+  wallDark: new THREE.MeshStandardMaterial({ color: 0x101827, roughness: 0.74, metalness: 0.18 }),
+  marble: new THREE.MeshStandardMaterial({ color: 0xc7c7c5, roughness: 0.24, metalness: 0.14 }),
+  darkMarble: new THREE.MeshStandardMaterial({ color: 0x252d3d, roughness: 0.2, metalness: 0.3 }),
+  gold: new THREE.MeshStandardMaterial({ color: 0xc49a55, roughness: 0.28, metalness: 0.82 }),
+  champagne: new THREE.MeshStandardMaterial({ color: 0xe3c995, roughness: 0.24, metalness: 0.72 }),
+  glass: new THREE.MeshPhysicalMaterial({ color: 0x9ec9e8, roughness: 0.08, metalness: 0.04, transmission: 0.32, transparent: true, opacity: 0.34, thickness: 0.35 }),
+  velvet: new THREE.MeshStandardMaterial({ color: 0x27334d, roughness: 0.92 }),
+  teal: new THREE.MeshStandardMaterial({ color: 0x1c6e71, roughness: 0.55 }),
+  plant: new THREE.MeshStandardMaterial({ color: 0x254b3d, roughness: 0.9 }),
+  leaf: new THREE.MeshStandardMaterial({ color: 0x39745a, roughness: 0.88 }),
+  black: new THREE.MeshStandardMaterial({ color: 0x080c12, roughness: 0.55, metalness: 0.25 }),
+  screen: new THREE.MeshStandardMaterial({ color: 0x8ad8e8, emissive: 0x1a829c, emissiveIntensity: 1.1, roughness: 0.25, metalness: 0.2 }),
+  wood: new THREE.MeshStandardMaterial({ color: 0x4b2418, roughness: 0.34, metalness: 0.16 }),
+  woodLight: new THREE.MeshStandardMaterial({ color: 0x75432a, roughness: 0.3, metalness: 0.12 }),
+  felt: new THREE.MeshStandardMaterial({ color: 0x075b43, roughness: 0.88, metalness: 0.02 }),
+  feltDark: new THREE.MeshStandardMaterial({ color: 0x064331, roughness: 0.92 }),
+  feltLine: new THREE.MeshStandardMaterial({ color: 0xd2b36d, roughness: 0.5, metalness: 0.32 }),
+  chipRed: new THREE.MeshStandardMaterial({ color: 0x9f2927, roughness: 0.45 }),
+  chipIvory: new THREE.MeshStandardMaterial({ color: 0xe8d7b4, roughness: 0.6 }),
+  warmLight: new THREE.MeshStandardMaterial({ color: 0xffdca1, emissive: 0xffb65c, emissiveIntensity: 2.2 })
+};
+
+const hemi = new THREE.HemisphereLight(0xc8dcff, 0x17111b, 1.15);
+scene.add(hemi);
+const mainLight = new THREE.DirectionalLight(0xffe4bd, 2.0);
+mainLight.position.set(-18, 26, 16);
+mainLight.castShadow = true;
+mainLight.shadow.mapSize.set(2048, 2048);
+mainLight.shadow.camera.left = -55;
+mainLight.shadow.camera.right = 55;
+mainLight.shadow.camera.top = 48;
+mainLight.shadow.camera.bottom = -48;
+mainLight.shadow.bias = -0.00012;
+scene.add(mainLight);
+
+function addLight(color, intensity, position, distance = 20, angle = Math.PI * 0.34) {
+  const light = new THREE.SpotLight(color, intensity, distance, angle, 0.55, 1.4);
+  light.position.set(...position);
+  light.target.position.set(position[0], 0, position[2]);
+  scene.add(light, light.target);
+  return light;
+}
+
+function box(w, h, d, material, position, options = {}) {
+  const geometry = new THREE.BoxGeometry(w, h, d);
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.position.set(...position);
+  mesh.castShadow = options.castShadow ?? true;
+  mesh.receiveShadow = options.receiveShadow ?? true;
+  scene.add(mesh);
+  if (options.collider) {
+    colliders.push({ minX: position[0] - w / 2, maxX: position[0] + w / 2, minZ: position[2] - d / 2, maxZ: position[2] + d / 2 });
+    cameraSolids.push(mesh);
+  }
+  return mesh;
+}
+
+function cylinder(radiusTop, radiusBottom, height, material, position, segments = 24, options = {}) {
+  const mesh = new THREE.Mesh(new THREE.CylinderGeometry(radiusTop, radiusBottom, height, segments), material);
+  mesh.position.set(...position);
+  mesh.castShadow = options.castShadow ?? true;
+  mesh.receiveShadow = options.receiveShadow ?? true;
+  scene.add(mesh);
+  if (options.collider) {
+    colliders.push({ minX: position[0] - Math.max(radiusTop, radiusBottom), maxX: position[0] + Math.max(radiusTop, radiusBottom), minZ: position[2] - Math.max(radiusTop, radiusBottom), maxZ: position[2] + Math.max(radiusTop, radiusBottom) });
+    cameraSolids.push(mesh);
+  }
+  return mesh;
+}
+
+function sphere(radius, material, position, scale = [1, 1, 1]) {
+  const mesh = new THREE.Mesh(new THREE.SphereGeometry(radius, 20, 14), material);
+  mesh.position.set(...position);
+  mesh.scale.set(...scale);
+  mesh.castShadow = true;
+  scene.add(mesh);
+  return mesh;
+}
+
+function torus(radius, tube, material, position, rotation = [Math.PI / 2, 0, 0]) {
+  const mesh = new THREE.Mesh(new THREE.TorusGeometry(radius, tube, 12, 64), material);
+  mesh.position.set(...position);
+  mesh.rotation.set(...rotation);
+  mesh.castShadow = true;
+  scene.add(mesh);
+  return mesh;
+}
+
+function textTexture(text, options = {}) {
+  const canvas = document.createElement('canvas');
+  canvas.width = options.width || 1024;
+  canvas.height = options.height || 256;
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = options.background || 'rgba(5, 10, 20, 0.88)';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  if (options.border) {
+    ctx.strokeStyle = options.border;
+    ctx.lineWidth = 8;
+    ctx.strokeRect(8, 8, canvas.width - 16, canvas.height - 16);
+  }
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.shadowColor = options.glow || '#72d7e8';
+  ctx.shadowBlur = 22;
+  ctx.fillStyle = options.color || '#f0d8a8';
+  ctx.font = `600 ${options.fontSize || 76}px Georgia, serif`;
+  ctx.fillText(text, canvas.width / 2, canvas.height / 2);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
+function sign(text, width, height, position, options = {}) {
+  const material = new THREE.MeshBasicMaterial({
+    map: textTexture(text, options),
+    transparent: true,
+    side: THREE.DoubleSide,
+    toneMapped: false
+  });
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(width, height), material);
+  mesh.position.set(...position);
+  if (options.rotationY) mesh.rotation.y = options.rotationY;
+  scene.add(mesh);
+  return mesh;
+}
+
+function addFloorTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 1024;
+  canvas.height = 1024;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#b8b7b2';
+  ctx.fillRect(0, 0, 1024, 1024);
+  const tile = 128;
+  for (let y = 0; y < 1024; y += tile) {
+    for (let x = 0; x < 1024; x += tile) {
+      ctx.fillStyle = ((x / tile + y / tile) % 2 === 0) ? '#c8c7c1' : '#a9aaa8';
+      ctx.fillRect(x + 2, y + 2, tile - 4, tile - 4);
+    }
+  }
+  for (let i = 0; i < 190; i++) {
+    const x = Math.random() * 1024;
+    const y = Math.random() * 1024;
+    ctx.strokeStyle = `rgba(255,255,255,${Math.random() * 0.07})`;
+    ctx.lineWidth = Math.random() * 2 + 0.3;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.bezierCurveTo(x + 20, y - 9, x + 34, y + 12, x + 78, y + 8);
+    ctx.stroke();
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+  texture.repeat.set(3, 2);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  return texture;
+}
+
+const floorMat = new THREE.MeshStandardMaterial({ map: addFloorTexture(), roughness: 0.25, metalness: 0.14 });
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(72, 56), floorMat);
+floor.rotation.x = -Math.PI / 2;
+floor.position.y = 0;
+floor.receiveShadow = true;
+scene.add(floor);
+
+// Main architectural shell.
+box(72, 0.7, 0.8, mats.darkMarble, [0, 0.35, -28], { collider: true });
+box(0.8, 8.5, 56, mats.wall, [-36, 4.25, 0], { collider: true });
+box(0.8, 8.5, 56, mats.wall, [36, 4.25, 0], { collider: true });
+box(23, 8.5, 0.8, mats.wall, [-24.5, 4.25, 28], { collider: true });
+box(23, 8.5, 0.8, mats.wall, [24.5, 4.25, 28], { collider: true });
+box(26, 0.8, 56, mats.midnight, [0, 8.55, 0], { collider: false });
+
+// Wall trim and warm architectural details.
+for (const x of [-35.45, 35.45]) {
+  box(0.12, 0.22, 56, mats.gold, [x, 0.7, 0]);
+  box(0.12, 0.18, 56, mats.gold, [x, 7.9, 0]);
+}
+box(72, 0.18, 0.12, mats.gold, [0, 0.72, -27.45]);
+box(72, 0.18, 0.12, mats.gold, [0, 0.72, 27.45]);
+
+// Glass entrance vestibule.
+box(12, 0.18, 0.22, mats.gold, [0, 0.18, 27.2]);
+for (const x of [-5.8, 5.8]) {
+  box(0.22, 5.8, 0.22, mats.gold, [x, 2.9, 27.2]);
+}
+const doorGlass = new THREE.Mesh(new THREE.BoxGeometry(4.8, 5.6, 0.12), mats.glass);
+doorGlass.position.set(0, 2.9, 27.15);
+scene.add(doorGlass);
+
+// Tall skyline windows along the rear wall.
+for (const x of [-25, -12.5, 0, 12.5, 25]) {
+  const pane = new THREE.Mesh(new THREE.PlaneGeometry(8.4, 5.2), mats.glass);
+  pane.position.set(x, 4.35, -27.52);
+  scene.add(pane);
+  box(0.12, 5.6, 0.18, mats.gold, [x - 4.25, 4.35, -27.25]);
+  box(0.12, 5.6, 0.18, mats.gold, [x + 4.25, 4.35, -27.25]);
+  box(8.5, 0.12, 0.18, mats.gold, [x, 1.55, -27.25]);
+  box(8.5, 0.12, 0.18, mats.gold, [x, 7.15, -27.25]);
+}
+
+// Distant stylized skyline visible through the glass.
+const skylineMat = new THREE.MeshStandardMaterial({ color: 0x111a2c, emissive: 0x09152c, emissiveIntensity: 0.5, roughness: 0.8 });
+for (let i = 0; i < 26; i++) {
+  const x = -55 + i * 4.4;
+  const h = 8 + Math.random() * 17;
+  const b = new THREE.Mesh(new THREE.BoxGeometry(2.7 + Math.random() * 1.8, h, 2.4), skylineMat);
+  b.position.set(x, h / 2 - 1.4, -42 - Math.random() * 8);
+  scene.add(b);
+  for (let j = 0; j < 12; j++) {
+    const wx = x - 0.95 + (j % 3) * 0.85;
+    const wy = 1.5 + Math.floor(j / 3) * 2.8;
+    const windowGlow = new THREE.MeshBasicMaterial({ color: Math.random() > 0.45 ? 0x85cde1 : 0xe4b96f });
+    const windowMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.25, 0.38), windowGlow);
+    windowMesh.position.set(wx, wy, b.position.z + 1.22);
+    scene.add(windowMesh);
+  }
+}
+
+// Carpet medallions and the grand atrium's circular centerpiece.
+const centralRug = new THREE.Mesh(new THREE.CircleGeometry(11, 80), new THREE.MeshStandardMaterial({ color: 0x24324a, roughness: 0.95 }));
+centralRug.rotation.x = -Math.PI / 2;
+centralRug.position.set(0, 0.025, 6);
+scene.add(centralRug);
+torus(10.7, 0.14, mats.champagne, [0, 0.055, 6]);
+torus(9.9, 0.055, mats.gold, [0, 0.06, 6]);
+
+// Decorative fountain at the heart of the atrium.
+cylinder(3.5, 3.8, 0.6, mats.darkMarble, [0, 0.35, 6], 48, { collider: true });
+cylinder(3.0, 3.2, 0.22, mats.gold, [0, 0.75, 6], 48);
+cylinder(2.75, 2.85, 0.18, new THREE.MeshPhysicalMaterial({ color: 0x5aabc2, roughness: 0.12, metalness: 0.08, transparent: true, opacity: 0.72 }), [0, 0.94, 6], 48);
+cylinder(0.5, 0.75, 1.6, mats.marble, [0, 1.65, 6], 32);
+sphere(0.42, mats.champagne, [0, 2.65, 6]);
+for (let i = 0; i < 8; i++) {
+  const a = i / 8 * Math.PI * 2;
+  const orb = sphere(0.09, mats.warmLight, [Math.cos(a) * 3.05, 1.0, 6 + Math.sin(a) * 3.05]);
+  orb.material = mats.warmLight;
+}
+
+// Grand chandelier: layered brass rings and warm luminous globes.
+cylinder(0.09, 0.09, 2.1, mats.gold, [0, 7.2, 6], 16);
+for (const [r, y, tube] of [[3.7, 6.35, 0.13], [2.8, 5.85, 0.1], [1.8, 5.45, 0.08]]) {
+  torus(r, tube, mats.gold, [0, y, 6]);
+  for (let i = 0; i < 14; i++) {
+    const a = i / 14 * Math.PI * 2;
+    sphere(0.16, mats.warmLight, [Math.cos(a) * r, y - 0.22, 6 + Math.sin(a) * r]);
+  }
+}
+
+// Marble columns around the open central space.
+for (const x of [-29, -20, -11, 11, 20, 29]) {
+  for (const z of [-20, -8, 8, 20]) {
+    if (Math.abs(x) < 12 && z > 0) continue;
+    cylinder(0.72, 0.82, 7.6, mats.marble, [x, 3.8, z], 24, { collider: true });
+    cylinder(0.92, 0.92, 0.32, mats.gold, [x, 0.35, z], 24);
+    cylinder(0.95, 0.95, 0.32, mats.gold, [x, 7.7, z], 24);
+  }
+}
+
+// Entrance hall desk and statement sign.
+box(11, 1.15, 2.1, mats.darkMarble, [0, 0.7, 22], { collider: true });
+box(11.3, 0.13, 2.22, mats.gold, [0, 1.32, 22]);
+box(9.8, 0.08, 1.5, mats.marble, [0, 1.42, 22]);
+sign('WELCOME TO THE MIDNIGHT PALACE', 11, 1.5, [0, 6.3, 27.35], { fontSize: 58, color: '#f4d9a6', glow: '#dba85c', border: '#b99053' });
+
+// Lounge / dining zones are styled as quiet hospitality spaces, not wagering areas.
+function addSofa(x, z, rotationY = 0) {
+  const group = new THREE.Group();
+  const base = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.55, 1.35), mats.velvet);
+  base.position.y = 0.55;
+  base.castShadow = true;
+  group.add(base);
+  const back = new THREE.Mesh(new THREE.BoxGeometry(4.4, 1.05, 0.35), mats.velvet);
+  back.position.set(0, 1.18, -0.55);
+  back.castShadow = true;
+  group.add(back);
+  for (const sx of [-1.95, 1.95]) {
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.75, 1.3), mats.velvet);
+    arm.position.set(sx, 0.82, 0);
+    group.add(arm);
+  }
+  group.position.set(x, 0, z);
+  group.rotation.y = rotationY;
+  scene.add(group);
+  colliders.push({ minX: x - 2.3, maxX: x + 2.3, minZ: z - 1.0, maxZ: z + 1.0 });
+  cameraSolids.push(group);
+}
+
+function addCoffeeTable(x, z) {
+  cylinder(1.05, 1.05, 0.16, mats.darkMarble, [x, 0.55, z], 36, { collider: true });
+  cylinder(0.14, 0.2, 0.52, mats.gold, [x, 0.27, z], 20);
+}
+
+// Skyline lounge, left wing.
+box(15.5, 0.12, 16, new THREE.MeshStandardMaterial({ color: 0x24344a, roughness: 0.95 }), [-27.5, 0.06, -10]);
+sign('SKYLINE LOUNGE', 8.5, 1.65, [-27.5, 5.9, -27.2], { fontSize: 68, color: '#e9d6b5', glow: '#70d4e3' });
+for (const [x, z, r] of [[-31, -7, Math.PI / 2], [-24, -7, -Math.PI / 2], [-31, -15, Math.PI / 2], [-24, -15, -Math.PI / 2]]) addSofa(x, z, r);
+addCoffeeTable(-27.5, -7);
+addCoffeeTable(-27.5, -15);
+
+// Garden dining hall, right wing.
+box(15.5, 0.12, 16, new THREE.MeshStandardMaterial({ color: 0x32453f, roughness: 0.95 }), [27.5, 0.06, -10]);
+sign('GARDEN DINING', 8.5, 1.65, [27.5, 5.9, -27.2], { fontSize: 68, color: '#e9d6b5', glow: '#70d4e3' });
+function addDiningSet(x, z) {
+  cylinder(1.1, 1.1, 0.16, mats.marble, [x, 0.9, z], 32, { collider: true });
+  cylinder(0.12, 0.17, 0.82, mats.gold, [x, 0.42, z], 20);
+  for (let i = 0; i < 4; i++) {
+    const a = i * Math.PI / 2 + Math.PI / 4;
+    const cx = x + Math.cos(a) * 1.75;
+    const cz = z + Math.sin(a) * 1.75;
+    box(0.9, 0.9, 0.9, mats.velvet, [cx, 0.48, cz], { collider: true });
+    box(0.92, 0.12, 0.92, mats.gold, [cx, 0.94, cz]);
+  }
+}
+addDiningSet(23.5, -8);
+addDiningSet(31.5, -8);
+addDiningSet(23.5, -17);
+addDiningSet(31.5, -17);
+
+// Gallery walk: wall art panels and lit display plinths.
+sign('THE CASINO FLOOR', 10, 1.5, [0, 6.5, -27.25], { fontSize: 66, color: '#f1d8aa', glow: '#e0b76d' });
+for (let i = 0; i < 6; i++) {
+  const x = -16 + i * 6.4;
+  box(2.8, 3.0, 0.22, mats.gold, [x, 3.9, -25.8]);
+  box(2.55, 2.75, 0.08, new THREE.MeshStandardMaterial({ color: [0x193e4a, 0x3f2f51, 0x344a40][i % 3], roughness: 0.82 }), [x, 3.9, -25.63]);
+  const art = new THREE.Mesh(new THREE.PlaneGeometry(2.25, 2.42), new THREE.MeshBasicMaterial({ map: textTexture(['ABSTRACT / 01', 'HORIZON / 02', 'GOLDEN / 03', 'STILLNESS / 04', 'NIGHT / 05', 'LIGHT / 06'][i], { width: 512, height: 512, fontSize: 44, color: '#e9d5ad', glow: '#76c8d6', background: 'rgba(15, 24, 38, 0.92)' }), toneMapped: false }));
+  art.position.set(x, 3.9, -25.55);
+  scene.add(art);
+}
+
+// Decorative illuminated information kiosks (visual props only; no betting or cash features).
+function addInfoKiosk(x, z, rotationY = 0) {
+  const group = new THREE.Group();
+  const base = new THREE.Mesh(new THREE.BoxGeometry(1.25, 1.9, 0.48), mats.black);
+  base.position.y = 1.0;
+  base.castShadow = true;
+  group.add(base);
+  const trim = new THREE.Mesh(new THREE.BoxGeometry(1.31, 0.06, 0.52), mats.gold);
+  trim.position.y = 1.85;
+  group.add(trim);
+  const screenMat = new THREE.MeshBasicMaterial({ map: textTexture('PALACE GUIDE', { width: 512, height: 256, fontSize: 54, color: '#a7eaf1', glow: '#3bb5cf' }), toneMapped: false });
+  const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.96, 0.7), screenMat);
+  screen.position.set(0, 1.25, 0.245);
+  group.add(screen);
+  group.position.set(x, 0, z);
+  group.rotation.y = rotationY;
+  scene.add(group);
+  colliders.push({ minX: x - 0.8, maxX: x + 0.8, minZ: z - 0.7, maxZ: z + 0.7 });
+  cameraSolids.push(group);
+}
+for (const [x, z] of [[-13, 12], [13, 12], [-15, -3], [15, -3]]) addInfoKiosk(x, z, x < 0 ? Math.PI / 8 : -Math.PI / 8);
+
+// Decorative light sculptures in the atrium.
+for (const x of [-16, 16]) {
+  const plinth = box(1.9, 0.5, 1.9, mats.darkMarble, [x, 0.25, 6], { collider: true });
+  box(1.75, 0.08, 1.75, mats.gold, [x, 0.55, 6]);
+  const orb = sphere(0.75, new THREE.MeshPhysicalMaterial({ color: 0x8bd6e0, emissive: 0x1d7283, emissiveIntensity: 0.8, roughness: 0.13, metalness: 0.2, transmission: 0.35 }), [x, 2.0, 6]);
+  torus(1.0, 0.055, mats.gold, [x, 2.0, 6], [0.4, 0, 0.6]);
+  const point = new THREE.PointLight(0x60d6ed, 15, 9, 2);
+  point.position.set(x, 2.4, 6);
+  scene.add(point);
+  animatedObjects.push({ mesh: orb, baseY: 2.0, phase: x * 0.2 });
+}
+
+// Indoor planters add life and help make corners feel finished.
+function addPlanter(x, z, scale = 1) {
+  cylinder(0.78 * scale, 0.92 * scale, 0.85 * scale, mats.darkMarble, [x, 0.43 * scale, z], 24, { collider: true });
+  cylinder(0.7 * scale, 0.7 * scale, 0.12 * scale, mats.gold, [x, 0.87 * scale, z], 24);
+  cylinder(0.12 * scale, 0.22 * scale, 2.2 * scale, mats.plant, [x, 1.95 * scale, z], 10);
+  for (let i = 0; i < 7; i++) {
+    const a = i / 7 * Math.PI * 2;
+    const leaf = sphere(0.55 * scale, mats.leaf, [x + Math.cos(a) * 0.5 * scale, (2.35 + (i % 3) * 0.28) * scale, z + Math.sin(a) * 0.5 * scale], [0.55, 0.28, 1.1]);
+    leaf.rotation.y = -a;
+  }
+}
+for (const [x, z] of [[-32, 21], [32, 21], [-32, -22], [32, -22], [-18, 22], [18, 22], [-18, -22], [18, -22], [-8, -22], [8, -22]]) addPlanter(x, z, 0.85);
+
+// Warm wall sconces along both side corridors.
+for (const x of [-35.45, 35.45]) {
+  for (const z of [-21, -12, -3, 6, 15, 23]) {
+    box(0.18, 0.8, 0.45, mats.gold, [x * 0.985, 4.1, z]);
+    const lamp = sphere(0.24, mats.warmLight, [x * 0.98, 4.1, z]);
+    const glow = new THREE.PointLight(0xffc879, 4.5, 7, 2);
+    glow.position.set(x * 0.98, 4.2, z);
+    scene.add(glow);
+  }
+}
+
+// Accent ceiling coves and hanging light bars.
+for (const z of [-22, -14, -2, 10, 22]) {
+  box(42, 0.12, 0.18, mats.gold, [0, 8.08, z]);
+  box(39, 0.08, 0.13, new THREE.MeshBasicMaterial({ color: 0x64c6d9, toneMapped: false }), [0, 7.98, z]);
+}
+for (const x of [-28, -14, 14, 28]) {
+  for (const z of [-18, 0, 18]) addLight(0xffd5a0, 52, [x, 7.4, z], 18, Math.PI * 0.34);
+}
+
+// Light pools and discreet signs help the player understand the layout.
+for (const [text, x, z, ry] of [
+  ['LOUNGE', -27.5, -22.8, 0],
+  ['DINING', 27.5, -22.8, 0],
+  ['ATRIUM', 0, 2.0, 0]
+]) {
+  sign(text, 4.7, 0.8, [x, 4.8, z], { fontSize: 70, color: '#f1d6a8', glow: '#6dcfe0', background: 'rgba(4,9,17,0.72)' , rotationY: ry});
+}
+
+// Main casino floor: bespoke decorative roulette tables based on the supplied references.
+// These are environmental set pieces only. They have no betting, chips-as-currency,
+// payouts, odds, or interactive wagering systems.
+function createCasinoLayoutTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 1024;
+  canvas.height = 512;
+  const ctx = canvas.getContext('2d');
+  const gradient = ctx.createLinearGradient(0, 0, 0, 512);
+  gradient.addColorStop(0, '#0b6549');
+  gradient.addColorStop(1, '#064331');
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.strokeStyle = 'rgba(218, 184, 112, 0.9)';
+  ctx.lineWidth = 5;
+  ctx.strokeRect(12, 12, 1000, 488);
+  const cols = 6;
+  const rows = 3;
+  const cellW = 1000 / cols;
+  const cellH = 350 / rows;
+  const startY = 92;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  for (let row = 0; row < rows; row++) {
+    for (let col = 0; col < cols; col++) {
+      const x = 12 + col * cellW;
+      const y = startY + row * cellH;
+      ctx.strokeStyle = 'rgba(224, 196, 133, 0.68)';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(x, y, cellW, cellH);
+      const value = row * cols + col + 1;
+      const badgeColor = value % 7 === 0 ? '#174c37' : (value % 2 === 0 ? '#992b2b' : '#171b1c');
+      ctx.fillStyle = badgeColor;
+      ctx.beginPath();
+      ctx.ellipse(x + cellW / 2, y + cellH / 2, 44, 50, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(224, 194, 132, 0.8)';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.fillStyle = '#f0dfbd';
+      ctx.font = 'bold 52px Georgia, serif';
+      ctx.fillText(String(value), x + cellW / 2, y + cellH / 2 + 2);
+    }
+  }
+  ctx.fillStyle = '#e1c68f';
+  ctx.font = 'bold 31px Georgia, serif';
+  ctx.fillText('MIDNIGHT PALACE  •  DECORATIVE TABLE', 512, 54);
+  ctx.font = '24px Georgia, serif';
+  ctx.fillText('THE GRAND CASINO FLOOR', 512, 472);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  return texture;
+}
+const casinoLayoutTexture = createCasinoLayoutTexture();
+
+function addRouletteTable(x, z, rotationY = 0) {
+  const group = new THREE.Group();
+  group.position.set(x, 0, z);
+  group.rotation.y = rotationY;
+
+  const part = (geometry, material, position, rotation = null) => {
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.position.set(...position);
+    if (rotation) mesh.rotation.set(...rotation);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    group.add(mesh);
+    return mesh;
+  };
+  const addBox = (w, h, d, material, position) => part(new THREE.BoxGeometry(w, h, d), material, position);
+
+  // Deep wood apron, brass trim, green baize, and the raised padded rail.
+  addBox(5.45, 0.74, 2.72, mats.wood, [0, 0.88, 0]);
+  addBox(5.5, 0.10, 2.78, mats.gold, [0, 1.28, 0]);
+  addBox(5.22, 0.10, 2.48, mats.felt, [0, 1.36, 0]);
+  const printedLayout = new THREE.Mesh(
+    new THREE.PlaneGeometry(3.72, 2.10),
+    new THREE.MeshStandardMaterial({ map: casinoLayoutTexture, roughness: 0.92, metalness: 0.01 })
+  );
+  printedLayout.rotation.x = -Math.PI / 2;
+  printedLayout.position.set(-0.56, 1.418, 0);
+  printedLayout.receiveShadow = true;
+  group.add(printedLayout);
+  addBox(5.42, 0.10, 0.16, mats.woodLight, [0, 1.42, -1.31]);
+  addBox(5.42, 0.10, 0.16, mats.woodLight, [0, 1.42, 1.31]);
+  addBox(0.16, 0.10, 2.48, mats.woodLight, [-2.63, 1.42, 0]);
+  addBox(0.16, 0.10, 2.48, mats.woodLight, [2.63, 1.42, 0]);
+
+  // Brass foot rail and four heavy carved supports.
+  for (const sx of [-2.08, 2.08]) {
+    for (const sz of [-0.91, 0.91]) {
+      part(new THREE.CylinderGeometry(0.12, 0.17, 0.78, 16), mats.gold, [sx, 0.42, sz]);
+      part(new THREE.CylinderGeometry(0.19, 0.19, 0.08, 16), mats.woodLight, [sx, 0.08, sz]);
+    }
+  }
+  part(new THREE.CylinderGeometry(0.035, 0.035, 4.6, 12), mats.champagne, [0, 0.25, 1.08], [0, 0, Math.PI / 2]);
+
+  // Decorative roulette wheel mounted at the right end of the table.
+  const wheelX = 1.88;
+  const wheelZ = 0;
+  part(new THREE.CylinderGeometry(0.86, 0.92, 0.18, 48), mats.woodLight, [wheelX, 1.49, wheelZ]);
+  part(new THREE.CylinderGeometry(0.77, 0.80, 0.09, 48), mats.black, [wheelX, 1.60, wheelZ]);
+  part(new THREE.TorusGeometry(0.79, 0.055, 12, 64), mats.gold, [wheelX, 1.66, wheelZ]);
+  part(new THREE.CylinderGeometry(0.58, 0.58, 0.045, 48), mats.champagne, [wheelX, 1.66, wheelZ]);
+  part(new THREE.CylinderGeometry(0.49, 0.49, 0.035, 48), mats.wood, [wheelX, 1.69, wheelZ]);
+  const wheelRotor = new THREE.Group();
+  wheelRotor.position.set(wheelX, 1.69, wheelZ);
+  for (let i = 0; i < 24; i++) {
+    const angle = (i / 24) * Math.PI * 2;
+    const segment = new THREE.Mesh(
+      new THREE.BoxGeometry(0.135, 0.025, 0.205),
+      i === 0 ? mats.plant : (i % 2 === 0 ? mats.chipRed : mats.black)
+    );
+    segment.position.set(Math.sin(angle) * 0.51, 0.035, Math.cos(angle) * 0.51);
+    segment.rotation.y = angle;
+    segment.castShadow = false;
+    wheelRotor.add(segment);
+  }
+  const wheelHub = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.26, 0.09, 24), mats.gold);
+  wheelHub.position.y = 0.08;
+  wheelRotor.add(wheelHub);
+  const wheelStem = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.13, 0.23, 24), mats.champagne);
+  wheelStem.position.y = 0.2;
+  wheelRotor.add(wheelStem);
+  const wheelCap = new THREE.Mesh(new THREE.SphereGeometry(0.12, 16, 12), mats.gold);
+  wheelCap.position.y = 0.33;
+  wheelRotor.add(wheelCap);
+  group.add(wheelRotor);
+  rotatingObjects.push(wheelRotor);
+
+  // A few purely decorative chip stacks set into the felt.
+  for (const [cx, cz, count, material] of [
+    [-1.78, -0.75, 3, mats.chipIvory], [-1.35, -0.78, 4, mats.chipRed],
+    [-1.78, 0.72, 2, mats.chipRed], [-1.31, 0.75, 3, mats.chipIvory]
+  ]) {
+    for (let n = 0; n < count; n++) {
+      part(new THREE.CylinderGeometry(0.13, 0.13, 0.045, 24), material, [cx, 1.47 + n * 0.047, cz]);
+    }
+  }
+
+  // Upholstered guest chairs, arranged with generous walk space between tables.
+  for (const side of [-1, 1]) {
+    for (const cx of [-1.55, 0, 1.55]) {
+      const cz = side * 1.95;
+      const chair = new THREE.Group();
+      const seat = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.18, 0.76), mats.velvet);
+      seat.position.set(0, 0.58, 0);
+      seat.castShadow = true;
+      chair.add(seat);
+      const back = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.94, 0.18), mats.velvet);
+      back.position.set(0, 1.02, side * 0.27);
+      back.castShadow = true;
+      chair.add(back);
+      for (const lx of [-0.33, 0.33]) {
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.055, 0.56, 10), mats.gold);
+        leg.position.set(lx, 0.28, 0);
+        chair.add(leg);
+      }
+      chair.position.set(cx, 0, cz);
+      group.add(chair);
+    }
+  }
+
+  scene.add(group);
+  const halfX = 2.95;
+  const halfZ = 2.52;
+  colliders.push({ minX: x - halfX, maxX: x + halfX, minZ: z - halfZ, maxZ: z + halfZ });
+  cameraSolids.push(group);
+}
+
+// A dark patterned carpet makes the casino floor distinct from the marble atrium.
+const casinoCarpet = new THREE.Mesh(
+  new THREE.PlaneGeometry(33, 18),
+  new THREE.MeshStandardMaterial({ color: 0x251b22, roughness: 0.98 })
+);
+casinoCarpet.rotation.x = -Math.PI / 2;
+casinoCarpet.position.set(0, 0.035, -15.2);
+casinoCarpet.receiveShadow = true;
+scene.add(casinoCarpet);
+for (const z of [-24.05, -6.35]) {
+  const border = new THREE.Mesh(new THREE.BoxGeometry(33, 0.045, 0.1), mats.gold);
+  border.position.set(0, 0.06, z);
+  scene.add(border);
+}
+for (const x of [-16.45, 16.45]) {
+  const border = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.045, 17.7), mats.gold);
+  border.position.set(x, 0.06, -15.2);
+  scene.add(border);
+}
+for (const x of [-8.5, 0, 8.5]) addRouletteTable(x, -15.1);
+
+// Warm pools of light above the tables; intentionally no flashing gambling effects.
+for (const x of [-9, 0, 9]) {
+  const fixture = new THREE.Group();
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.35, 12), mats.gold);
+  stem.position.y = 7.15;
+  fixture.add(stem);
+  const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.72, 0.34, 32, 1, true), mats.woodLight);
+  shade.position.y = 6.35;
+  fixture.add(shade);
+  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.22, 16, 12), mats.warmLight);
+  bulb.position.y = 6.12;
+  fixture.add(bulb);
+  fixture.position.set(x, 0, -15.1);
+  scene.add(fixture);
+  const glow = new THREE.PointLight(0xffc77f, 8, 11, 2);
+  glow.position.set(x, 6.0, -15.1);
+  scene.add(glow);
+}
+
+// Art-directed casino guests, dealers and seated table patrons.
+// NPC geometry/materials are cached by shape and color to keep the crowd inexpensive.
+const npcGeometryCache = new Map();
+const npcMaterialCache = new Map();
+function npcGeometry(key, create) {
+  if (!npcGeometryCache.has(key)) npcGeometryCache.set(key, create());
+  return npcGeometryCache.get(key);
+}
+function npcMaterial(color, roughness = 0.88, metalness = 0) {
+  const key = `${color}:${roughness}:${metalness}`;
+  if (!npcMaterialCache.has(key)) npcMaterialCache.set(key, new THREE.MeshStandardMaterial({ color, roughness, metalness }));
+  return npcMaterialCache.get(key);
+}
+function npcMesh(parent, key, geometryFactory, material, position, scale = null) {
+  const mesh = new THREE.Mesh(npcGeometry(key, geometryFactory), material);
+  mesh.position.set(...position);
+  if (scale) mesh.scale.set(...scale);
+  // Let the main body silhouette cast the crowd shadow; tiny accessories and limbs
+  // reuse the same lit materials without multiplying shadow-map draw calls.
+  mesh.castShadow = key === 'npc-torso' || key === 'npc-head';
+  mesh.receiveShadow = key === 'npc-torso';
+  parent.add(mesh);
+  return mesh;
+}
+
+function createGuest(x, z, palette, route, speed = 0.72, options = {}) {
+  const guest = new THREE.Group();
+  guest.name = options.name || (options.role === 'dealer' ? 'Casino Dealer' : 'Casino Guest');
+  const clothes = npcMaterial(palette.coat, 0.86);
+  const detail = npcMaterial(palette.detail, 0.82);
+  const skin = npcMaterial(palette.skin, 0.94);
+  const hair = npcMaterial(palette.hair, 0.96);
+  const pants = npcMaterial(palette.pants, 0.94);
+  const shoes = npcMaterial(palette.shoes || 0x17171a, 0.74, 0.06);
+  const accent = npcMaterial(palette.accent || 0xc39a59, 0.42, 0.46);
+
+  npcMesh(guest, 'npc-torso', () => new THREE.CapsuleGeometry(0.22, 0.46, 4, 8), clothes, [0, 1.18, 0]);
+  npcMesh(guest, 'npc-shirt', () => new THREE.BoxGeometry(0.18, 0.37, 0.045), detail, [0, 1.2, -0.205]);
+  if (options.role === 'dealer') {
+    npcMesh(guest, 'npc-tie', () => new THREE.BoxGeometry(0.045, 0.25, 0.025), accent, [0, 1.20, -0.238]);
+    npcMesh(guest, 'npc-collar', () => new THREE.BoxGeometry(0.20, 0.07, 0.08), detail, [0, 1.46, -0.03]);
+    npcMesh(guest, 'npc-badge', () => new THREE.BoxGeometry(0.055, 0.045, 0.018), accent, [-0.12, 1.35, -0.228]);
+  }
+  const neck = npcMesh(guest, 'npc-neck', () => new THREE.CylinderGeometry(0.075, 0.085, 0.16, 12), skin, [0, 1.52, 0]);
+  const headRig = new THREE.Group();
+  headRig.position.set(0, 1.72, -0.015);
+  guest.add(headRig);
+  npcMesh(headRig, 'npc-head', () => new THREE.SphereGeometry(0.155, 16, 12), skin, [0, 0, 0], [0.94, 1.1, 0.98]);
+  npcMesh(headRig, 'npc-hair', () => new THREE.SphereGeometry(0.16, 16, 10), hair, [0, 0.09, 0.02], [1.02, 0.67, 1.0]);
+  npcMesh(headRig, 'npc-eye-strip', () => new THREE.BoxGeometry(0.15, 0.018, 0.012), npcMaterial(0x2b211d), [0, 0.015, -0.145]);
+
+  const arms = [];
+  for (const side of [-1, 1]) {
+    const shoulder = new THREE.Group();
+    shoulder.position.set(side * 0.28, 1.38, 0);
+    guest.add(shoulder);
+    npcMesh(shoulder, 'npc-upper-arm', () => new THREE.CapsuleGeometry(0.075, 0.30, 4, 8), clothes, [0, -0.18, 0]);
+    const elbow = new THREE.Group();
+    elbow.position.y = -0.34;
+    shoulder.add(elbow);
+    npcMesh(elbow, 'npc-forearm', () => new THREE.CapsuleGeometry(0.064, 0.27, 4, 8), clothes, [0, -0.145, 0]);
+    npcMesh(elbow, 'npc-hand', () => new THREE.SphereGeometry(0.055, 10, 8), skin, [0, -0.33, -0.006]);
+    arms.push({ shoulder, elbow });
+  }
+
+  const legs = [];
+  for (const side of [-1, 1]) {
+    const hip = new THREE.Group();
+    hip.position.set(side * 0.13, 0.88, 0);
+    guest.add(hip);
+    npcMesh(hip, 'npc-thigh', () => new THREE.CapsuleGeometry(0.085, 0.34, 4, 8), pants, [0, -0.18, 0]);
+    const knee = new THREE.Group();
+    knee.position.y = -0.36;
+    hip.add(knee);
+    npcMesh(knee, 'npc-shin', () => new THREE.CapsuleGeometry(0.071, 0.34, 4, 8), pants, [0, -0.18, 0]);
+    npcMesh(knee, 'npc-shoe', () => new THREE.BoxGeometry(0.18, 0.10, 0.29), shoes, [0, -0.385, -0.055]);
+    legs.push({ hip, knee });
+  }
+
+  guest.position.set(x, options.seated ? -0.20 : 0, z);
+  guest.rotation.y = Number(options.yaw) || 0;
+  scene.add(guest);
+  const actor = {
+    group: guest,
+    route: Array.isArray(route) && route.length > 1 ? route : [[x, z]],
+    routeIndex: 1,
+    speed,
+    phase: Math.random() * Math.PI * 2,
+    arms,
+    legs,
+    torso: guest.children[0],
+    head: headRig,
+    role: options.role || 'guest',
+    name: options.name || 'Casino Guest',
+    lines: options.lines || [],
+    seated: Boolean(options.seated),
+    stationary: Boolean(options.stationary || options.seated || options.role === 'dealer'),
+    baseY: guest.position.y,
+    speechPitch: Number(options.speechPitch) || (options.role === 'dealer' ? 0.88 : 1.02),
+    speechRate: Number(options.speechRate) || (options.role === 'dealer' ? 0.94 : 1.02)
+  };
+
+  if (actor.seated) {
+    for (const leg of legs) {
+      leg.hip.rotation.x = Math.PI / 2;
+      leg.knee.rotation.x = -Math.PI / 2;
+    }
+    for (const arm of arms) {
+      arm.shoulder.rotation.x = 0.88;
+      arm.elbow.rotation.x = -0.50;
+    }
+  }
+  ambientActors.push(actor);
+  return actor;
+}
+
+const guestLines = [
+  'This place looks incredible.',
+  'The lights in the atrium are beautiful.',
+  'Have you seen the skyline lounge yet?',
+  'I could spend all evening enjoying the music and the view.',
+  'The garden dining hall is just around the corner.'
+];
+const dealerLines = [
+  'Good evening. Welcome to Project Casino.',
+  'Feel free to look around. The grand atrium is just ahead.',
+  'Welcome to the roulette lounge. Enjoy the atmosphere.',
+  'The skyline lounge has a lovely view of the resort.',
+  'Let me know if you need directions around the resort.'
+];
+
+// Wandering guests and staff make the atrium and side halls feel lived in.
+createGuest(-14.2, -8.5, { coat: 0x244e4b, detail: 0xd6c29d, skin: 0xa96f53, hair: 0x211914, pants: 0x262a32 }, [[-14.2, -8.5], [-14.2, -21.8], [-12.8, -21.8], [-12.8, -8.5]], 0.72, { name: 'Marcus', lines: guestLines, speechPitch: 0.97 });
+createGuest(14.2, -21.8, { coat: 0x58453a, detail: 0xe4d5b9, skin: 0xd0a17d, hair: 0x3a2d26, pants: 0x20232b }, [[14.2, -21.8], [14.2, -8.2], [12.9, -8.2], [12.9, -21.8]], 0.72, { name: 'Elena', lines: guestLines, speechPitch: 1.12 });
+createGuest(-4.4, -3.8, { coat: 0x293d58, detail: 0x9dc6cb, skin: 0x8a5c43, hair: 0x161719, pants: 0x272b34 }, [[-4.4, -3.8], [-4.4, -23], [-5.1, -23], [-5.1, -3.8]], 0.72, { name: 'Andre', lines: guestLines, speechPitch: 0.93 });
+createGuest(4.4, -23, { coat: 0x593a43, detail: 0xd8bb8c, skin: 0xb98365, hair: 0x31251f, pants: 0x1f242b }, [[4.4, -23], [4.4, -3.8], [5.1, -3.8], [5.1, -23]], 0.72, { name: 'Sofia', lines: guestLines, speechPitch: 1.08 });
+createGuest(-24, -2.8, { coat: 0x38534b, detail: 0xc9b98d, skin: 0xb77f62, hair: 0x211c19, pants: 0x20242c }, [[-24, -2.8], [-32, -2.8], [-32, -19], [-24, -19]], 0.56, { name: 'Daniel', lines: guestLines, speechPitch: 0.90 });
+createGuest(24, -2.8, { coat: 0x3a485a, detail: 0xd8c6a1, skin: 0xd3a483, hair: 0x44352d, pants: 0x24272e }, [[24, -2.8], [32, -2.8], [32, -19], [24, -19]], 0.56, { name: 'Mia', lines: guestLines, speechPitch: 1.16 });
+
+// Three staffed tables. Dealers stand at the short end; guests sit in the existing
+// chairs and make small conversation/observation gestures. Table props stay decorative.
+const tableCenters = [-8.5, 0, 8.5];
+const patronPalettes = [
+  { coat: 0x344b58, detail: 0xe7dec9, skin: 0xb67e62, hair: 0x1c1918, pants: 0x20242b },
+  { coat: 0x573e45, detail: 0xe9e1d3, skin: 0xd2a07f, hair: 0x2a201d, pants: 0x24242a },
+  { coat: 0x354b3d, detail: 0xd7c8a6, skin: 0x8c5f48, hair: 0x131719, pants: 0x1d2228 },
+  { coat: 0x524a60, detail: 0xe6d9c4, skin: 0xc58c69, hair: 0x3a2921, pants: 0x25232b }
+];
+for (let tableIndex = 0; tableIndex < tableCenters.length; tableIndex += 1) {
+  const cx = tableCenters[tableIndex];
+  createGuest(cx - 3.62, -15.1, {
+    coat: 0x171a20, detail: 0xf1eee6, skin: [0xb47c5d, 0x936044, 0xc28c6a][tableIndex],
+    hair: 0x1a1715, pants: 0x111318, accent: 0xc49a55
+  }, [], 0, {
+    role: 'dealer', stationary: true, name: ['Julian', 'Robert', 'Nico'][tableIndex], yaw: -Math.PI / 2,
+    lines: dealerLines, speechPitch: [0.88, 0.94, 0.91][tableIndex], speechRate: 0.92
+  });
+
+  const seatedX = [-1.55, 1.55];
+  for (let sideIndex = 0; sideIndex < 2; sideIndex += 1) {
+    const side = sideIndex === 0 ? 1 : -1;
+    for (let seatIndex = 0; seatIndex < seatedX.length; seatIndex += 1) {
+      const palette = patronPalettes[(tableIndex * 2 + sideIndex + seatIndex) % patronPalettes.length];
+      createGuest(
+        cx + seatedX[seatIndex],
+        -15.1 + side * 1.95,
+        palette,
+        [],
+        0,
+        {
+          role: 'patron', stationary: true, seated: true,
+          yaw: side === 1 ? 0 : Math.PI,
+          name: ['Alex', 'Taylor', 'Jordan', 'Casey', 'Morgan', 'Riley', 'Sam', 'Jamie', 'Drew', 'Avery', 'Cameron', 'Parker'][tableIndex * 4 + sideIndex * 2 + seatIndex],
+          lines: guestLines,
+          speechPitch: 0.88 + ((tableIndex + sideIndex + seatIndex) % 4) * 0.09
+        }
+      );
+    }
+  }
+}
+
+// Add collision boundaries at the perimeter; the open entry remains passable.
+colliders.push({ minX: -36, maxX: 36, minZ: -29, maxZ: -27.7 });
+colliders.push({ minX: -37, maxX: -35.4, minZ: -28, maxZ: 28 });
+colliders.push({ minX: 35.4, maxX: 37, minZ: -28, maxZ: 28 });
+colliders.push({ minX: -36, maxX: -6.2, minZ: 27.3, maxZ: 29 });
+colliders.push({ minX: 6.2, maxX: 36, minZ: 27.3, maxZ: 29 });
+
+// Player state and switchable third-/first-person movement.
+const keys = new Set();
+const gamepadButtonStates = new Map();
+let activeGamepadIndex = null;
+function getKeybind(action) { return gameSettings.keybinds?.[action] || defaultKeybinds[action]; }
+function getGamepadButton(action) { return Number(gameSettings.gamepadButtons?.[action] ?? settingsDefaults.gamepadButtons[action]); }
+// The four arrow keys are always accepted as movement alternatives, even when
+// the player has customized the primary WASD bindings in Settings.
+const movementArrowAliases = {
+  forward: ['ArrowUp'],
+  backward: ['ArrowDown'],
+  left: ['ArrowLeft'],
+  right: ['ArrowRight']
+};
+function isActionDown(action) {
+  if (keys.has(getKeybind(action))) return true;
+  if (movementArrowAliases[action]?.some(code => keys.has(code))) return true;
+  if (action === 'sprint' && (keys.has('ShiftLeft') || keys.has('ShiftRight'))) return true;
+  return false;
+}
+function keyCodeLabel(code) {
+  if (!code) return 'UNASSIGNED';
+  const known = { Space: 'SPACE', ShiftLeft: 'LEFT SHIFT', ShiftRight: 'RIGHT SHIFT', ControlLeft: 'LEFT CTRL', ControlRight: 'RIGHT CTRL', AltLeft: 'LEFT ALT', AltRight: 'RIGHT ALT', Escape: 'ESC', ArrowUp: 'UP', ArrowDown: 'DOWN', ArrowLeft: 'LEFT', ArrowRight: 'RIGHT', Backspace: 'BACKSPACE', Tab: 'TAB', Enter: 'ENTER' };
+  if (known[code]) return known[code];
+  if (code.startsWith('Key')) return code.slice(3);
+  if (code.startsWith('Digit')) return code.slice(5);
+  if (code.startsWith('Numpad')) return `NUM ${code.slice(6)}`;
+  return code.toUpperCase().replace(/([A-Z])([0-9])/g, '$1 $2');
+}
+function connectedGamepad() {
+  if (!navigator.getGamepads) return null;
+  const pads = navigator.getGamepads();
+  return Array.from(pads || []).find(pad => pad && pad.connected) || null;
+}
+function axisWithDeadzone(value, deadzone = Number(gameSettings.gamepadDeadzone ?? 16) / 100) {
+  const v = Number(value) || 0;
+  if (Math.abs(v) < deadzone) return 0;
+  return Math.sign(v) * (Math.abs(v) - deadzone) / (1 - deadzone);
+}
+function buttonJustPressed(pad, index) {
+  const pressed = Boolean(pad?.buttons?.[index]?.pressed);
+  const key = `${pad?.index ?? 'none'}:${index}`;
+  const previous = gamepadButtonStates.get(key) || false;
+  gamepadButtonStates.set(key, pressed);
+  return pressed && !previous;
+}
+const player = {
+  position: new THREE.Vector3(0, 0, 18),
+  radius: 0.38,
+  height: 1.72,
+  verticalVelocity: 0,
+  grounded: true,
+  walkSpeed: 4.35,
+  sprintSpeed: 7.4
+};
+const velocity = new THREE.Vector3();
+const direction = new THREE.Vector3();
+const forward = new THREE.Vector3();
+const right = new THREE.Vector3();
+const viewDirection = new THREE.Vector3();
+const cameraTarget = new THREE.Vector3();
+const cameraShoulderRight = new THREE.Vector3();
+const worldUp = new THREE.Vector3(0, 1, 0);
+const desiredCameraPosition = new THREE.Vector3();
+let cameraMode = 'thirdPerson';
+let cameraDistance = 5.2;
+const cameraRaycaster = new THREE.Raycaster();
+const cameraRayDirection = new THREE.Vector3();
+const cameraProbeOrigin = new THREE.Vector3();
+let isMoving = false;
+let isSprinting = false;
+let actualMoveSpeed = 0;
+let frameCount = 0;
+let fpsTime = 0;
+
+// Joe Frumple is an original articulated 3D character. His complete model and
+// animation rig are generated locally, so there are no remote asset dependencies.
+const joeCharacter = createJoeFrumple();
+const avatar = joeCharacter.group;
+scene.add(avatar);
+
+function setCameraMode(mode) {
+  cameraMode = mode;
+  const thirdPerson = cameraMode === 'thirdPerson';
+  avatar.visible = thirdPerson;
+  hud.classList.toggle('third-person', thirdPerson);
+  if (viewModeLabel) viewModeLabel.textContent = thirdPerson ? 'THIRD-PERSON VIEW' : 'FIRST-PERSON VIEW';
+}
+
+function toggleCameraMode() {
+  setCameraMode(cameraMode === 'thirdPerson' ? 'firstPerson' : 'thirdPerson');
+}
+setCameraMode('thirdPerson');
+setMultiplayerStatus('Not connected · connect a server to invite friends.');
+
+function collidesAt(x, z) {
+  if (x < -34.8 || x > 34.8 || z < -26.8 || z > 26.7) {
+    // Permit passage through the main entrance only.
+    const inDoor = Math.abs(x) < 5.5 && z > 26.7 && z < 29.6;
+    if (!inDoor) return true;
+  }
+  for (const c of colliders) {
+    if (x + player.radius > c.minX && x - player.radius < c.maxX && z + player.radius > c.minZ && z - player.radius < c.maxZ) return true;
+  }
+  return false;
+}
+
+function updateLocation() {
+  const p = player.position;
+  const found = roomMarkers.find(r => p.x >= r.x1 && p.x <= r.x2 && p.z >= r.z1 && p.z <= r.z2);
+  locationLabel.textContent = found ? found.name : 'THE PALACE GROUNDS';
+  if (pauseScreen?.classList.contains('visible')) syncPauseMenu();
+}
+
+function updateMovement(dt) {
+  if (!controls.isLocked) {
+    isMoving = false;
+    isSprinting = false;
+    actualMoveSpeed = 0;
+    velocity.set(0, 0, 0);
+    return;
+  }
+  const pad = connectedGamepad();
+  if (pad) {
+    activeGamepadIndex = pad.index;
+    const lookX = axisWithDeadzone(pad.axes?.[2]);
+    const lookY = axisWithDeadzone(pad.axes?.[3]);
+    const lookSpeed = 2.25 * (Number(gameSettings.sensitivity) / 100);
+    camera.rotation.y -= lookX * lookSpeed * dt * (gameSettings.invertX ? -1 : 1);
+    camera.rotation.x += lookY * lookSpeed * dt * (gameSettings.invertY ? -1 : 1);
+    camera.rotation.x = THREE.MathUtils.clamp(camera.rotation.x, -Math.PI / 2 + 0.01, Math.PI / 2 - 0.01);
+  } else {
+    activeGamepadIndex = null;
+  }
+  const leftX = axisWithDeadzone(pad?.axes?.[0]);
+  const leftY = axisWithDeadzone(pad?.axes?.[1]);
+  const controllerSprinting = Boolean(pad?.buttons?.[getGamepadButton('sprint')]?.pressed);
+  const sprinting = isActionDown('sprint') || controllerSprinting;
+  const speed = sprinting ? player.sprintSpeed : player.walkSpeed;
+  isSprinting = sprinting;
+
+  // Movement stays camera-relative in both viewpoints, like a modern third-person action game.
+  forward.set(0, 0, -1).applyQuaternion(camera.quaternion);
+  forward.y = 0;
+  forward.normalize();
+  right.crossVectors(forward, worldUp).normalize();
+  direction.set(0, 0, 0);
+  if (isActionDown('forward')) direction.add(forward);
+  if (isActionDown('backward')) direction.sub(forward);
+  if (isActionDown('right')) direction.add(right);
+  if (isActionDown('left')) direction.sub(right);
+  direction.addScaledVector(right, leftX);
+  direction.addScaledVector(forward, -leftY);
+  isMoving = direction.lengthSq() > 0.0001;
+  if (isMoving) direction.normalize();
+
+  const targetVelocityX = isMoving ? direction.x * speed : 0;
+  const targetVelocityZ = isMoving ? direction.z * speed : 0;
+  // Weighted acceleration and release: Joe takes a moment to build speed and
+  // settles naturally instead of snapping to a stop like a grid-based character.
+  // Direction changes use the acceleration response; no-input uses softer friction.
+  const acceleration = isMoving ? (sprinting ? 9.2 : 8.2) : 6.4;
+  velocity.x = THREE.MathUtils.damp(velocity.x, targetVelocityX, acceleration, dt);
+  velocity.z = THREE.MathUtils.damp(velocity.z, targetVelocityZ, acceleration, dt);
+
+  const nextX = player.position.x + velocity.x * dt;
+  if (!collidesAt(nextX, player.position.z)) player.position.x = nextX;
+  else velocity.x = 0;
+  const nextZ = player.position.z + velocity.z * dt;
+  if (!collidesAt(player.position.x, nextZ)) player.position.z = nextZ;
+  else velocity.z = 0;
+
+  actualMoveSpeed = Math.hypot(velocity.x, velocity.z);
+  isMoving = actualMoveSpeed > 0.22;
+  isSprinting = sprinting && isMoving;
+
+  if ((isActionDown('jump') || Boolean(pad?.buttons?.[getGamepadButton('jump')]?.pressed)) && player.grounded) {
+    player.verticalVelocity = 5.6;
+    player.grounded = false;
+  }
+  player.verticalVelocity -= 15.5 * dt;
+  player.position.y += player.verticalVelocity * dt;
+  if (player.position.y <= 0) {
+    player.position.y = 0;
+    player.verticalVelocity = 0;
+    player.grounded = true;
+  }
+
+  // Turn toward actual momentum, not just the latest key press. This makes
+  // starts, stops, and direction changes feel weighty while the body catches up.
+  if (actualMoveSpeed > 0.16 && cameraMode === 'thirdPerson') {
+    const targetYaw = Math.atan2(-velocity.x, -velocity.z);
+    const yawDelta = Math.atan2(Math.sin(targetYaw - avatar.rotation.y), Math.cos(targetYaw - avatar.rotation.y));
+    const turnResponse = isSprinting ? 9.5 : 7.2;
+    avatar.rotation.y += yawDelta * (1 - Math.exp(-turnResponse * dt));
+  }
+}
+
+function updateAvatar(dt) {
+  avatar.position.set(player.position.x, player.position.y, player.position.z);
+  animateJoeFrumple(joeCharacter, {
+    dt,
+    time: clock.elapsedTime,
+    moving: isMoving,
+    sprinting: isSprinting,
+    grounded: player.grounded,
+    verticalVelocity: player.verticalVelocity,
+    speedRatio: player.sprintSpeed > 0 ? actualMoveSpeed / player.sprintSpeed : 0.6
+  });
+}
+
+function createRemoteNameTag(name) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 128;
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = 'rgba(5, 6, 9, 0.78)';
+  ctx.beginPath();
+  ctx.roundRect(18, 18, 476, 92, 22);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255, 136, 70, 0.82)';
+  ctx.lineWidth = 4;
+  ctx.stroke();
+  ctx.fillStyle = '#fff0e5';
+  ctx.font = '700 43px Arial, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const safeName = String(name || 'Player').slice(0, 18);
+  ctx.fillText(safeName, 256, 65, 430);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, transparent: true, depthWrite: false }));
+  sprite.scale.set(1.65, 0.42, 1);
+  sprite.position.y = 2.35;
+  return sprite;
+}
+
+function createRemotePlayer(playerData) {
+  const character = createJoeFrumple();
+  const group = character.group;
+  group.add(createRemoteNameTag(playerData.name));
+  group.position.set(Number(playerData.x) || 0, Number(playerData.y) || 0, Number(playerData.z) || 18);
+  group.rotation.y = Number(playerData.yaw) || 0;
+  scene.add(group);
+  return {
+    group,
+    character,
+    targetPosition: new THREE.Vector3(group.position.x, group.position.y, group.position.z),
+    targetYaw: group.rotation.y,
+    moving: Boolean(playerData.moving),
+    sprinting: Boolean(playerData.sprinting),
+    grounded: playerData.grounded !== false,
+    verticalVelocity: Number(playerData.verticalVelocity) || 0
+  };
+}
+
+function removeRemotePlayer(id) {
+  const remote = network.remotePlayers.get(id);
+  if (!remote) return;
+  scene.remove(remote.group);
+  remote.group.traverse(object => {
+    // Character geometry/materials are shared and cached across players. Dispose only
+    // this remote player's unique name-tag resources to avoid breaking other avatars.
+    if (object.isSprite && object.material) {
+      object.material.map?.dispose();
+      object.material.dispose();
+    }
+  });
+  network.remotePlayers.delete(id);
+}
+
+function upsertRemotePlayer(data) {
+  if (!data || !data.id || data.id === network.clientId) return;
+  let remote = network.remotePlayers.get(data.id);
+  if (!remote) {
+    remote = createRemotePlayer(data);
+    network.remotePlayers.set(data.id, remote);
+  }
+  remote.targetPosition.set(Number(data.x) || 0, Number(data.y) || 0, Number(data.z) || 0);
+  remote.targetYaw = Number(data.yaw) || 0;
+  remote.moving = Boolean(data.moving);
+  remote.sprinting = Boolean(data.sprinting);
+  remote.grounded = data.grounded !== false;
+  remote.verticalVelocity = Number(data.verticalVelocity) || 0;
+}
+
+function applyRemoteSnapshot(players) {
+  const seen = new Set();
+  for (const playerData of Array.isArray(players) ? players : []) {
+    if (!playerData?.id || playerData.id === network.clientId) continue;
+    seen.add(playerData.id);
+    upsertRemotePlayer(playerData);
+  }
+  for (const id of [...network.remotePlayers.keys()]) {
+    if (!seen.has(id)) removeRemotePlayer(id);
+  }
+}
+
+function updateRemotePlayers(dt) {
+  for (const remote of network.remotePlayers.values()) {
+    remote.group.position.lerp(remote.targetPosition, 1 - Math.exp(-12 * dt));
+    const yawDiff = Math.atan2(Math.sin(remote.targetYaw - remote.group.rotation.y), Math.cos(remote.targetYaw - remote.group.rotation.y));
+    remote.group.rotation.y += yawDiff * (1 - Math.exp(-12 * dt));
+    animateJoeFrumple(remote.character, {
+      dt,
+      time: clock.elapsedTime,
+      moving: remote.moving,
+      sprinting: remote.sprinting,
+      grounded: remote.grounded,
+      verticalVelocity: remote.verticalVelocity,
+      speedRatio: remote.sprinting ? 1 : 0.58
+    });
+  }
+}
+
+function setMultiplayerStatus(message, type = '') {
+  if (multiplayerStatus) {
+    multiplayerStatus.textContent = message;
+    multiplayerStatus.classList.toggle('success', type === 'success');
+    multiplayerStatus.classList.toggle('error', type === 'error');
+  }
+  if (connectionStatus) {
+    connectionStatus.textContent = network.joined ? 'CONNECTED' : (network.socket?.readyState === WebSocket.OPEN ? 'SERVER READY' : 'OFFLINE');
+    connectionStatus.classList.toggle('connected', network.joined);
+  }
+  if (networkHudStatus) networkHudStatus.textContent = network.joined ? `ROOM ${network.roomCode}` : 'OFFLINE';
+  hud.classList.toggle('online', network.joined);
+  if (copyRoomCodeButton) copyRoomCodeButton.disabled = !network.joined;
+  if (pauseScreen?.classList.contains('visible')) syncPauseMenu();
+}
+
+function normalizeWebSocketUrl(rawValue) {
+  const trimmed = String(rawValue || '').trim();
+  if (!trimmed) throw new Error('Enter the multiplayer server address first.');
+  const url = new URL(trimmed);
+  if (url.protocol === 'https:') url.protocol = 'wss:';
+  if (url.protocol === 'http:') url.protocol = 'ws:';
+  if (url.protocol !== 'ws:' && url.protocol !== 'wss:') throw new Error('Server address must start with ws:// or wss://.');
+  const localHosts = new Set(['localhost', '127.0.0.1', '::1']);
+  if (!localHosts.has(url.hostname) && url.protocol !== 'wss:') {
+    throw new Error('Internet servers must use a secure wss:// address.');
+  }
+  if (url.pathname === '/' || !url.pathname) url.pathname = '/ws';
+  return url.toString();
+}
+
+function connectToRoom(action) {
+  if (network.socket && (network.socket.readyState === WebSocket.OPEN || network.socket.readyState === WebSocket.CONNECTING)) {
+    network.socket.close(1000, 'Changing room');
+  }
+  let address;
+  try { address = normalizeWebSocketUrl(serverUrlInput.value); }
+  catch (error) { setMultiplayerStatus(error.message, 'error'); return; }
+
+  const displayName = String(playerNameInput.value || 'Joe Frumple').replace(/[<>\u0000-\u001f]/g, '').trim().slice(0, 18) || 'Joe Frumple';
+  const requestedRoom = String(roomCodeInput.value || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+  if (action === 'join' && !/^[A-Z0-9]{4,8}$/.test(requestedRoom)) {
+    setMultiplayerStatus('Enter the 4–8 character room code your friend shared.', 'error');
+    return;
+  }
+
+  network.displayName = displayName;
+  network.connected = false;
+  network.joined = false;
+  network.clientId = null;
+  network.roomCode = '';
+  for (const id of [...network.remotePlayers.keys()]) removeRemotePlayer(id);
+  createRoomButton.disabled = true;
+  joinRoomButton.disabled = true;
+  setMultiplayerStatus('Connecting to multiplayer server…');
+
+  let socket;
+  try { socket = new WebSocket(address); }
+  catch { setMultiplayerStatus('Could not open that server address.', 'error'); createRoomButton.disabled = false; joinRoomButton.disabled = false; return; }
+  network.socket = socket;
+  socket.addEventListener('open', () => {
+    network.connected = true;
+    setMultiplayerStatus('Connected to server. Opening your room…');
+    if (action === 'create') socket.send(JSON.stringify({ type: 'create', name: displayName }));
+    else socket.send(JSON.stringify({ type: 'join', name: displayName, roomCode: requestedRoom }));
+  });
+  socket.addEventListener('message', event => {
+    if (network.socket !== socket) return;
+    let payload;
+    try { payload = JSON.parse(event.data); } catch { return; }
+    if (payload.type === 'joined') {
+      network.joined = true;
+      network.clientId = payload.id;
+      network.roomCode = payload.roomCode;
+      roomCodeInput.value = payload.roomCode;
+      applyRemoteSnapshot(payload.players);
+      setMultiplayerStatus(`You're in room ${payload.roomCode}. Share the code and server address with friends.`, 'success');
+      startButton.textContent = 'ENTER THE RESORT';
+      startButton.querySelector('span').textContent = '↗';
+    } else if (payload.type === 'players') {
+      applyRemoteSnapshot(payload.players);
+    } else if (payload.type === 'player-joined') {
+      upsertRemotePlayer(payload.player);
+    } else if (payload.type === 'player-left') {
+      removeRemotePlayer(payload.id);
+    } else if (payload.type === 'error') {
+      network.joined = false;
+      createRoomButton.disabled = false;
+      joinRoomButton.disabled = false;
+      setMultiplayerStatus(payload.message || 'Multiplayer error.', 'error');
+    }
+  });
+  socket.addEventListener('close', () => {
+    if (network.socket !== socket) return;
+    network.connected = false;
+    network.joined = false;
+    network.clientId = null;
+    network.roomCode = '';
+    for (const id of [...network.remotePlayers.keys()]) removeRemotePlayer(id);
+    createRoomButton.disabled = false;
+    joinRoomButton.disabled = false;
+    setMultiplayerStatus('Disconnected from the multiplayer server.');
+    startButton.textContent = 'EXPLORE SOLO';
+  });
+  socket.addEventListener('error', () => {
+    if (network.socket !== socket) return;
+    setMultiplayerStatus('Could not reach that server. Check the address and try again.', 'error');
+    createRoomButton.disabled = false;
+    joinRoomButton.disabled = false;
+  });
+}
+
+function sendNetworkState(dt) {
+  network.sendAccumulator += dt;
+  if (!network.joined || !network.socket || network.socket.readyState !== WebSocket.OPEN || network.sendAccumulator < 0.1) return;
+  network.sendAccumulator = 0;
+  network.socket.send(JSON.stringify({
+    type: 'state',
+    x: player.position.x,
+    y: player.position.y,
+    z: player.position.z,
+    yaw: avatar.rotation.y,
+    moving: controls.isLocked && isMoving,
+    sprinting: controls.isLocked && isSprinting,
+    grounded: player.grounded,
+    verticalVelocity: player.verticalVelocity
+  }));
+}
+
+createRoomButton.addEventListener('click', () => connectToRoom('create'));
+joinRoomButton.addEventListener('click', () => connectToRoom('join'));
+copyRoomCodeButton.addEventListener('click', async () => {
+  if (!network.roomCode) return;
+  try {
+    await navigator.clipboard.writeText(network.roomCode);
+    setMultiplayerStatus(`Room code ${network.roomCode} copied. Share it with your friends.`, 'success');
+  } catch {
+    roomCodeInput.focus();
+    roomCodeInput.select();
+    setMultiplayerStatus('Room code selected. Press Ctrl+C to copy it.', 'success');
+  }
+});
+roomCodeInput.addEventListener('input', () => {
+  roomCodeInput.value = roomCodeInput.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+});
+window.addEventListener('beforeunload', () => {
+  if (network.socket?.readyState === WebSocket.OPEN) {
+    try { network.socket.send(JSON.stringify({ type: 'leave' })); } catch { /* page is closing */ }
+    network.socket.close();
+  }
+});
+
+function updateCameraRig(dt) {
+  if (cameraMode === 'firstPerson') {
+    camera.position.set(player.position.x, player.position.y + player.height, player.position.z);
+    return;
+  }
+
+  cameraTarget.set(player.position.x, player.position.y + 1.38, player.position.z);
+  camera.getWorldDirection(viewDirection).normalize();
+  cameraShoulderRight.crossVectors(viewDirection, worldUp).normalize();
+  desiredCameraPosition.copy(cameraTarget)
+    .addScaledVector(viewDirection, -cameraDistance)
+    .addScaledVector(cameraShoulderRight, 0.48);
+
+  // Keep the camera within the building shell, then raycast toward its desired position
+  // so columns, tables, walls, and furniture cannot completely swallow the view.
+  desiredCameraPosition.x = THREE.MathUtils.clamp(desiredCameraPosition.x, -34.0, 34.0);
+  desiredCameraPosition.z = THREE.MathUtils.clamp(desiredCameraPosition.z, -26.3, 28.0);
+  desiredCameraPosition.y = THREE.MathUtils.clamp(desiredCameraPosition.y, 0.55, 7.8);
+  cameraRayDirection.copy(desiredCameraPosition).sub(cameraTarget);
+  const desiredDistance = cameraRayDirection.length();
+  if (desiredDistance > 0.001) {
+    cameraRayDirection.normalize();
+    // Three short parallel probes approximate the camera's width, preventing
+    // a shoulder-side corner from slipping through a wall even when the center
+    // ray is clear. The nearest hit wins.
+    let safeDistance = desiredDistance;
+    for (const shoulderOffset of [-0.22, 0, 0.22]) {
+      cameraProbeOrigin.copy(cameraTarget).addScaledVector(cameraShoulderRight, shoulderOffset);
+      cameraRaycaster.set(cameraProbeOrigin, cameraRayDirection);
+      cameraRaycaster.near = 0.02;
+      cameraRaycaster.far = desiredDistance;
+      const hits = cameraRaycaster.intersectObjects(cameraSolids, true);
+      if (hits.length) safeDistance = Math.min(safeDistance, hits[0].distance - 0.30);
+    }
+    safeDistance = THREE.MathUtils.clamp(safeDistance, 0.32, desiredDistance);
+    const currentOffset = camera.position.distanceTo(cameraTarget);
+    desiredCameraPosition.copy(cameraTarget).addScaledVector(cameraRayDirection, safeDistance);
+    if (currentOffset > safeDistance + 0.04) {
+      // Move inward immediately when an obstruction is detected. Smoothly
+      // interpolate outward again after the obstruction has cleared.
+      camera.position.copy(desiredCameraPosition);
+    } else {
+      camera.position.lerp(desiredCameraPosition, 1 - Math.exp(-10 * dt));
+    }
+  }
+}
+
+function updateAmbientActors(dt) {
+  for (const actor of ambientActors) {
+    actor.phase += dt * (actor.role === 'dealer' ? 2.0 : actor.seated ? 1.15 : 5.6);
+
+    if (actor.stationary) {
+      const idleBreath = Math.sin(actor.phase * 0.7) * 0.008;
+      actor.group.position.y = actor.baseY + idleBreath;
+      actor.head.rotation.x = Math.sin(actor.phase * 0.45) * 0.025;
+      actor.head.rotation.y = Math.sin(actor.phase * 0.32) * 0.055;
+      actor.torso.rotation.z = Math.sin(actor.phase * 0.55) * 0.012;
+
+      if (actor.seated) {
+        // Small conversational and table-watching gestures; patrons remain seated.
+        const conversation = Math.sin(actor.phase * 1.1);
+        actor.arms[0].shoulder.rotation.x = 0.82 + Math.max(0, conversation) * 0.18;
+        actor.arms[1].shoulder.rotation.x = 0.78 + Math.max(0, -conversation) * 0.15;
+        actor.arms[0].elbow.rotation.x = -0.52 + Math.max(0, conversation) * 0.18;
+        actor.arms[1].elbow.rotation.x = -0.48 + Math.max(0, -conversation) * 0.16;
+      } else if (actor.role === 'dealer') {
+        // Dealer's restrained alternating hand motions read as table presentation,
+        // without adding betting, wager or payout mechanics.
+        const gesture = Math.sin(actor.phase * 1.5);
+        actor.arms[0].shoulder.rotation.x = -0.12 + Math.max(0, gesture) * 0.36;
+        actor.arms[1].shoulder.rotation.x = -0.12 + Math.max(0, -gesture) * 0.36;
+        actor.arms[0].elbow.rotation.x = 0.22 + Math.max(0, gesture) * 0.22;
+        actor.arms[1].elbow.rotation.x = 0.22 + Math.max(0, -gesture) * 0.22;
+      }
+      continue;
+    }
+
+    const target = actor.route[actor.routeIndex];
+    if (!target) continue;
+    const dx = target[0] - actor.group.position.x;
+    const dz = target[1] - actor.group.position.z;
+    const distance = Math.hypot(dx, dz);
+    if (distance < 0.28) {
+      actor.routeIndex = (actor.routeIndex + 1) % actor.route.length;
+      continue;
+    }
+    const nx = dx / Math.max(distance, 0.001);
+    const nz = dz / Math.max(distance, 0.001);
+    actor.group.position.x += nx * actor.speed * dt;
+    actor.group.position.z += nz * actor.speed * dt;
+    const targetYaw = Math.atan2(-nx, -nz);
+    const yawDelta = Math.atan2(Math.sin(targetYaw - actor.group.rotation.y), Math.cos(targetYaw - actor.group.rotation.y));
+    actor.group.rotation.y += yawDelta * (1 - Math.exp(-8 * dt));
+    const swing = Math.sin(actor.phase) * 0.36;
+    actor.legs[0].hip.rotation.x = swing;
+    actor.legs[0].knee.rotation.x = Math.max(0, -swing) * 0.58;
+    actor.legs[1].hip.rotation.x = -swing;
+    actor.legs[1].knee.rotation.x = Math.max(0, swing) * 0.58;
+    actor.arms[0].shoulder.rotation.x = -swing * 0.65;
+    actor.arms[1].shoulder.rotation.x = swing * 0.65;
+    actor.arms[0].elbow.rotation.x = 0.15;
+    actor.arms[1].elbow.rotation.x = 0.15;
+    actor.group.position.y = actor.baseY + Math.abs(Math.sin(actor.phase * 2)) * 0.018;
+  }
+}
+
+const npcInteractionHint = document.querySelector('#npc-interaction-hint');
+const npcDialogue = document.querySelector('#npc-dialogue');
+const npcDialogueSpeaker = document.querySelector('#npc-dialogue-speaker');
+const npcDialogueText = document.querySelector('#npc-dialogue-text');
+let npcDialogueTimer = null;
+let lastNpcAmbientVoiceAt = 0;
+let nextNpcAmbientVoiceAt = 0;
+
+function applySubtitleSettings() {
+  if (!npcDialogue) return;
+  const opacity = THREE.MathUtils.clamp(Number(gameSettings.subtitleOpacity ?? 70) / 100, 0, 1);
+  npcDialogue.style.setProperty('--subtitle-bg-opacity', String(opacity));
+  npcDialogue.dataset.size = gameSettings.subtitleSize || 'medium';
+}
+
+function showNpcSubtitle(actor, line) {
+  if (!npcDialogue || !line) return;
+  window.clearTimeout(npcDialogueTimer);
+  npcDialogue.hidden = false;
+  npcDialogue.classList.remove('visible');
+  npcDialogueSpeaker.textContent = `${String(actor.name || 'CASINO GUEST').toUpperCase()}  ·  ${String(actor.role || 'guest').toUpperCase()}`;
+  npcDialogueText.textContent = line;
+  applySubtitleSettings();
+  requestAnimationFrame(() => npcDialogue.classList.add('visible'));
+  npcDialogueTimer = window.setTimeout(() => {
+    npcDialogue.classList.remove('visible');
+    window.setTimeout(() => { npcDialogue.hidden = true; }, 260);
+  }, Math.max(4200, line.length * 62));
+}
+
+function playNpcVoice(actor, line, ambient = false) {
+  showNpcSubtitle(actor, line);
+  const speech = window.speechSynthesis;
+  if (!speech || typeof SpeechSynthesisUtterance === 'undefined') return;
+  try {
+    speech.cancel();
+    const utterance = new SpeechSynthesisUtterance(line);
+    utterance.lang = 'en-US';
+    utterance.rate = actor.speechRate || 1;
+    utterance.pitch = actor.speechPitch || 1;
+    const voiceVolume = (Number(gameSettings.master) / 100) * (Number(gameSettings.voice) / 100);
+    utterance.volume = THREE.MathUtils.clamp(voiceVolume * (ambient ? 0.68 : 1), 0, 1);
+    const voices = speech.getVoices?.() || [];
+    const englishVoice = voices.find(voice => /^en(-|_)/i.test(voice.lang) && /natural|enhanced|google|microsoft/i.test(voice.name))
+      || voices.find(voice => /^en(-|_)/i.test(voice.lang));
+    if (englishVoice) utterance.voice = englishVoice;
+    if (utterance.volume > 0) speech.speak(utterance);
+  } catch (error) {
+    console.warn('NPC voice playback unavailable; subtitles are still shown.', error);
+  }
+}
+
+function getNearestNpc(maxDistance = 4.6) {
+  let nearest = null;
+  let bestDistance = maxDistance;
+  for (const actor of ambientActors) {
+    const dx = actor.group.position.x - player.position.x;
+    const dz = actor.group.position.z - player.position.z;
+    const distance = Math.hypot(dx, dz);
+    if (distance < bestDistance) {
+      bestDistance = distance;
+      nearest = actor;
+    }
+  }
+  return nearest;
+}
+
+function updateNpcInteraction() {
+  if (!controls.isLocked || startScreen.classList.contains('visible') || pauseScreen.classList.contains('visible') || settingsScreen.classList.contains('visible')) {
+    npcInteractionHint?.classList.remove('visible');
+    return;
+  }
+  const nearby = getNearestNpc(4.3);
+  if (!nearby) {
+    npcInteractionHint?.classList.remove('visible');
+    return;
+  }
+  npcInteractionHint.textContent = `E  TALK TO ${String(nearby.name).toUpperCase()}`;
+  npcInteractionHint.classList.add('visible');
+}
+
+function interactWithNearestNpc() {
+  const actor = getNearestNpc(4.3);
+  if (!actor) return false;
+  const lines = actor.lines?.length ? actor.lines : ['Welcome to Project Casino. Enjoy exploring the resort.'];
+  let line = lines[Math.floor(Math.random() * lines.length)];
+  if (lines.length > 1 && actor.lastLine === line) line = lines[(lines.indexOf(line) + 1) % lines.length];
+  actor.lastLine = line;
+  playNpcVoice(actor, line, false);
+  return true;
+}
+
+function updateAmbientNpcChatter() {
+  if (!controls.isLocked || !window.speechSynthesis || npcDialogue && !npcDialogue.hidden) return;
+  const now = performance.now();
+  if (now < nextNpcAmbientVoiceAt || now - lastNpcAmbientVoiceAt < 22000) return;
+  const nearby = getNearestNpc(5.6);
+  if (!nearby || Math.random() > 0.22) return;
+  const lines = nearby.lines || [];
+  if (!lines.length) return;
+  const line = lines[Math.floor(Math.random() * lines.length)];
+  lastNpcAmbientVoiceAt = now;
+  nextNpcAmbientVoiceAt = now + 16000;
+  playNpcVoice(nearby, line, true);
+}
+
+function saveGameSettings() {
+  localStorage.setItem('projectCasinoSettings', JSON.stringify(gameSettings));
+}
+function syncKeybindButtons() {
+  document.querySelectorAll('.keybind-button').forEach(button => {
+    const action = button.dataset.bind;
+    button.textContent = listeningForBinding === action ? 'PRESS KEY…' : keyCodeLabel(getKeybind(action));
+    button.classList.toggle('listening', listeningForBinding === action);
+    button.setAttribute('aria-label', `${action} key: ${keyCodeLabel(getKeybind(action))}`);
+  });
+}
+function updateControllerStatus() {
+  const output = document.querySelector('#controller-status');
+  if (!output) return;
+  const pad = connectedGamepad();
+  output.textContent = pad ? `CONNECTED · ${pad.id.slice(0, 34)}` : 'NOT CONNECTED';
+  output.classList.toggle('connected', Boolean(pad));
+}
+function processGamepadActions() {
+  const pad = connectedGamepad();
+  if (!pad) return;
+  if (buttonJustPressed(pad, getGamepadButton('switchCamera'))) toggleCameraMode();
+  if (buttonJustPressed(pad, getGamepadButton('pause'))) {
+    if (controls.isLocked) controls.unlock();
+    else if (pauseScreen.classList.contains('visible')) controls.lock();
+  }
+}
+function applyGameSettings() {
+  const quality = gameSettings.quality;
+  const qualityScale = { low: 0.75, medium: 1, high: 1.25, ultra: 1.5 }[quality] || 1;
+  const pixelRatio = Math.min(window.devicePixelRatio || 1, 1.7) * (gameSettings.scale / 100) * qualityScale;
+  renderer.setPixelRatio(Math.min(pixelRatio, 2));
+  renderer.shadowMap.enabled = Boolean(gameSettings.shadows) && quality !== 'low';
+  mainLight.castShadow = renderer.shadowMap.enabled;
+  camera.fov = Number(gameSettings.fov) || 90;
+  camera.updateProjectionMatrix();
+  controls.pointerSpeed = Number(gameSettings.sensitivity) / 100;
+  const colorFilters = { none: 'none', grayscale: 'grayscale(1)', protanopia: 'saturate(.72) sepia(.12) hue-rotate(-12deg)', deuteranopia: 'saturate(.78) hue-rotate(18deg)', tritanopia: 'saturate(.78) hue-rotate(205deg)' };
+  renderer.domElement.style.filter = colorFilters[gameSettings.colorFilter] || 'none';
+  applySubtitleSettings();
+  window.projectCasino?.setMuteWhenBackground?.(Boolean(gameSettings.muteBackground)).catch?.(() => {});
+  onResize();
+}
+function syncSettingsUI() {
+  const map = {
+    'setting-display-mode':'displayMode','setting-quality':'quality','setting-scale':'scale','setting-fps':'fps','setting-fov':'fov',
+    'setting-shadows':'shadows','setting-antialias':'antialias','setting-motion-blur':'motionBlur',
+    'volume-master':'master','volume-music':'music','volume-sfx':'sfx','volume-voice':'voice','setting-mute-background':'muteBackground',
+    'setting-sensitivity':'sensitivity','setting-invert-x':'invertX','setting-invert-y':'invertY',
+    'setting-subtitle-size':'subtitleSize','setting-subtitle-opacity':'subtitleOpacity','setting-color-filter':'colorFilter',
+    'setting-reduce-shake':'reduceShake','setting-tap-prompts':'tapPrompts',
+    'controller-jump':'gamepadJump','controller-sprint':'gamepadSprint','controller-camera':'gamepadCamera','controller-pause':'gamepadPause',
+    'setting-gamepad-deadzone':'gamepadDeadzone'
+  };
+  for (const [id,key] of Object.entries(map)) {
+    const el = document.getElementById(id); if (!el) continue;
+    const gamepadSetting = { gamepadJump: 'jump', gamepadSprint: 'sprint', gamepadCamera: 'switchCamera', gamepadPause: 'pause' }[key];
+    const value = gamepadSetting ? gameSettings.gamepadButtons[gamepadSetting] : gameSettings[key];
+    if (el.type === 'checkbox') el.checked = Boolean(value); else el.value = String(value);
+  }
+  for (const [id,key,suffix] of [['scale-value','scale','%'],['fov-value','fov','°'],['master-value','master','%'],['music-value','music','%'],['sfx-value','sfx','%'],['voice-value','voice','%'],['sensitivity-value','sensitivity','%'],['subtitle-opacity-value','subtitleOpacity','%'],['deadzone-value','gamepadDeadzone','%']]) {
+    const out=document.getElementById(id); if(out) out.textContent=`${gameSettings[key]}${suffix}`;
+  }
+  syncKeybindButtons();
+  updateControllerStatus();
+  applySubtitleSettings();
+}
+function openSettings(from='start') {
+  settingsReturnScreen = from;
+  if (controls.isLocked) controls.unlock();
+  startScreen.classList.remove('visible'); pauseScreen.classList.remove('visible');
+  settingsScreen.classList.add('visible'); syncSettingsUI();
+}
+function closeSettings() {
+  settingsScreen.classList.remove('visible');
+  if (settingsReturnScreen === 'pause') pauseScreen.classList.add('visible');
+  else startScreen.classList.add('visible');
+}
+document.querySelector('#open-settings-start').addEventListener('click', () => openSettings('start'));
+document.querySelector('#settings-close').addEventListener('click', closeSettings);
+document.querySelectorAll('.settings-tab').forEach(tab => tab.addEventListener('click', () => {
+  document.querySelectorAll('.settings-tab').forEach(item => item.classList.toggle('active', item === tab));
+  document.querySelectorAll('.settings-page').forEach(page => page.classList.toggle('active', page.dataset.page === tab.dataset.tab));
+}));
+const settingInputs = {
+  'setting-display-mode':'displayMode','setting-quality':'quality','setting-scale':'scale','setting-fps':'fps','setting-fov':'fov',
+  'setting-shadows':'shadows','setting-antialias':'antialias','setting-motion-blur':'motionBlur',
+  'volume-master':'master','volume-music':'music','volume-sfx':'sfx','volume-voice':'voice','setting-mute-background':'muteBackground',
+  'setting-sensitivity':'sensitivity','setting-invert-x':'invertX','setting-invert-y':'invertY',
+  'setting-subtitle-size':'subtitleSize','setting-subtitle-opacity':'subtitleOpacity','setting-color-filter':'colorFilter',
+  'setting-reduce-shake':'reduceShake','setting-tap-prompts':'tapPrompts',
+  'controller-jump':'gamepadJump','controller-sprint':'gamepadSprint','controller-camera':'gamepadCamera','controller-pause':'gamepadPause',
+  'setting-gamepad-deadzone':'gamepadDeadzone'
+};
+for (const [id,key] of Object.entries(settingInputs)) {
+  const el=document.getElementById(id);
+  el.addEventListener('input', async () => {
+    const gamepadSetting = { gamepadJump: 'jump', gamepadSprint: 'sprint', gamepadCamera: 'switchCamera', gamepadPause: 'pause' }[key];
+    const value = el.type === 'checkbox' ? el.checked : (el.type === 'range' || el.tagName === 'SELECT' && el.value !== '' && !Number.isNaN(Number(el.value)) ? Number(el.value) : el.value);
+    if (gamepadSetting) gameSettings.gamepadButtons[gamepadSetting] = value;
+    else gameSettings[key] = value;
+    saveGameSettings(); syncSettingsUI(); applyGameSettings();
+    if (key === 'displayMode' && window.projectCasino?.setDisplayMode) await window.projectCasino.setDisplayMode(gameSettings.displayMode);
+  });
+}
+document.querySelector('#settings-reset').addEventListener('click', () => {
+  gameSettings = { ...settingsDefaults, keybinds: { ...defaultKeybinds }, gamepadButtons: { ...settingsDefaults.gamepadButtons } };
+  listeningForBinding = null;
+  saveGameSettings(); syncSettingsUI(); applyGameSettings();
+  document.querySelector('#keybind-message').textContent = 'All settings restored to defaults.';
+});
+document.querySelectorAll('.keybind-button').forEach(button => button.addEventListener('click', () => {
+  listeningForBinding = button.dataset.bind;
+  document.querySelector('#keybind-message').textContent = `Press a key for ${button.dataset.bind}. Press ESC to cancel.`;
+  syncKeybindButtons();
+}));
+document.querySelector('#keybind-reset').addEventListener('click', () => {
+  gameSettings.keybinds = { ...defaultKeybinds };
+  listeningForBinding = null;
+  saveGameSettings();
+  syncKeybindButtons();
+  document.querySelector('#keybind-message').textContent = 'Keyboard bindings restored to defaults.';
+});
+window.addEventListener('gamepadconnected', updateControllerStatus);
+window.addEventListener('gamepaddisconnected', updateControllerStatus);
+function setUpdateStatus(message) { if (settingsStatus) settingsStatus.textContent = message; }
+// PointerLockControls applies normal mouse movement first; compensate on selected axes for inversion.
+document.addEventListener('mousemove', event => {
+  if (!controls.isLocked) return;
+  const factor = 0.002 * (Number(gameSettings.sensitivity) / 100);
+  if (gameSettings.invertX) camera.rotation.y += (event.movementX || 0) * factor * 2;
+  if (gameSettings.invertY) camera.rotation.x += (event.movementY || 0) * factor * 2;
+  camera.rotation.x = THREE.MathUtils.clamp(camera.rotation.x, -Math.PI / 2 + 0.01, Math.PI / 2 - 0.01);
+});
+if (window.projectCasino?.getAppVersion) window.projectCasino.getAppVersion().then(v => { document.querySelector('#installed-version').textContent=v; });
+document.querySelector('#check-updates').addEventListener('click', async () => {
+  if (!window.projectCasino?.checkForUpdates) { setUpdateStatus('Updates are checked by the installed Windows desktop app.'); return; }
+  setUpdateStatus('Checking for updates…');
+  try { const result=await window.projectCasino.checkForUpdates(); if (result?.message) setUpdateStatus(result.message); }
+  catch (error) { setUpdateStatus(`Update check failed: ${error.message}`); }
+});
+document.querySelector('#download-update').addEventListener('click', async () => { try { setUpdateStatus('Downloading update…'); await window.projectCasino?.downloadUpdate(); } catch(error) { setUpdateStatus(error.message); } });
+document.querySelector('#install-update').addEventListener('click', () => window.projectCasino?.installUpdate());
+if (window.projectCasino?.onUpdateStatus) window.projectCasino.onUpdateStatus(data => {
+  setUpdateStatus(data.message || 'Update status changed.');
+  if (data.status === 'available') { updateAvailable=true; document.querySelector('#download-update').hidden=false; }
+  if (data.status === 'downloaded') document.querySelector('#install-update').hidden=false;
+});
+syncSettingsUI();
+applyGameSettings();
+
+function startExploring() {
+  if (!sessionStartedAt) sessionStartedAt = performance.now();
+  controls.lock();
+}
+startButton.addEventListener('click', startExploring);
+resumeButton.addEventListener('click', startExploring);
+controls.addEventListener('lock', () => {
+  if (startArtworkTimer) { window.clearInterval(startArtworkTimer); startArtworkTimer = null; }
+  startScreen.classList.remove('visible');
+  pauseScreen.classList.remove('visible');
+  hud.classList.add('active');
+});
+controls.addEventListener('unlock', () => {
+  window.speechSynthesis?.cancel?.();
+  keys.clear();
+  npcInteractionHint?.classList.remove('visible');
+  hud.classList.remove('active');
+  if (document.visibilityState !== 'visible') return;
+  if (player.position.y >= 0) {
+    setPauseTab('map');
+    syncPauseMenu(true);
+    pauseScreen.classList.add('visible');
+  }
+});
+
+window.addEventListener('keydown', (event) => {
+  if (listeningForBinding) {
+    event.preventDefault();
+    const action = listeningForBinding;
+    if (event.code === 'Escape') {
+      listeningForBinding = null;
+      syncKeybindButtons();
+      document.querySelector('#keybind-message').textContent = 'Key binding cancelled.';
+      return;
+    }
+    const conflict = Object.entries(gameSettings.keybinds).find(([name, code]) => name !== action && code === event.code);
+    if (conflict) {
+      document.querySelector('#keybind-message').textContent = `That key is already assigned to ${conflict[0]}. Choose another key.`;
+      return;
+    }
+    gameSettings.keybinds[action] = event.code;
+    listeningForBinding = null;
+    saveGameSettings();
+    syncKeybindButtons();
+    document.querySelector('#keybind-message').textContent = `${action.replace(/[A-Z]/g, m => ` ${m.toLowerCase()}`)} is now ${keyCodeLabel(event.code)}.`;
+    return;
+  }
+  if (event.code === 'Escape' && settingsScreen.classList.contains('visible')) { closeSettings(); return; }
+  if (!controls.isLocked && pauseScreen.classList.contains('visible') && event.code === getKeybind('pause')) {
+    event.preventDefault();
+    startExploring();
+    return;
+  }
+  if (!controls.isLocked && pauseScreen.classList.contains('visible') && ['ArrowLeft', 'ArrowRight'].includes(event.code)) {
+    event.preventDefault();
+    const names = ['map', 'brief', 'stats', 'online', 'game'];
+    const current = Math.max(0, names.indexOf(activePauseTab));
+    const next = (current + (event.code === 'ArrowRight' ? 1 : names.length - 1)) % names.length;
+    setPauseTab(names[next]);
+    return;
+  }
+  if (!controls.isLocked && pauseScreen.classList.contains('visible') && event.code === 'Enter') {
+    event.preventDefault();
+    const activeTab = pauseTabs.find(tab => tab.dataset.pauseTab === activePauseTab);
+    activeTab?.click();
+    return;
+  }
+  if (event.target instanceof HTMLElement && ['INPUT', 'TEXTAREA', 'SELECT'].includes(event.target.tagName)) return;
+  if (event.code === getKeybind('pause') && event.code !== 'Escape' && controls.isLocked) {
+    event.preventDefault();
+    keys.clear();
+    controls.unlock();
+    return;
+  }
+  if (event.code === 'KeyE' && !event.repeat && controls.isLocked) {
+    if (interactWithNearestNpc()) {
+      event.preventDefault();
+      return;
+    }
+  }
+  if (event.code === getKeybind('switchCamera') && !event.repeat) {
+    toggleCameraMode();
+  }
+  keys.add(event.code);
+  if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.code)) event.preventDefault();
+});
+window.addEventListener('keyup', (event) => keys.delete(event.code));
+window.addEventListener('blur', () => keys.clear());
+
+// Mouse-wheel camera distance control feels natural in third-person exploration.
+window.addEventListener('wheel', (event) => {
+  if (!controls.isLocked || cameraMode !== 'thirdPerson') return;
+  cameraDistance = THREE.MathUtils.clamp(cameraDistance + Math.sign(event.deltaY) * 0.42, 3.4, 7.8);
+}, { passive: true });
+
+function animate(timestamp = 0) {
+  requestAnimationFrame(animate);
+  const fpsLimit = Number(gameSettings.fps) || 0;
+  if (fpsLimit > 0 && timestamp - lastRenderAt < 1000 / fpsLimit) return;
+  lastRenderAt = timestamp;
+  const dt = Math.min(clock.getDelta(), 0.04);
+  updateMovement(dt);
+  updateAvatar(dt);
+  updateCameraRig(dt);
+  updateAmbientActors(dt);
+  updateNpcInteraction();
+  updateAmbientNpcChatter();
+  updateRemotePlayers(dt);
+  sendNetworkState(dt);
+  processGamepadActions();
+  updateControllerStatus();
+  const sprintingNow = (isActionDown('sprint') || Boolean(connectedGamepad()?.buttons?.[getGamepadButton('sprint')]?.pressed)) && isMoving;
+  const targetFov = sprintingNow ? Math.min(118, Number(gameSettings.fov) + 4) : Number(gameSettings.fov);
+  const nextFov = THREE.MathUtils.damp(camera.fov, targetFov, 7, dt);
+  if (Math.abs(camera.fov - nextFov) > 0.01) { camera.fov = nextFov; camera.updateProjectionMatrix(); }
+  for (const wheel of rotatingObjects) wheel.rotation.y += dt * 0.32;
+  for (const item of animatedObjects) {
+    item.mesh.position.y = item.baseY + Math.sin(clock.elapsedTime * 1.2 + item.phase) * 0.13;
+    item.mesh.rotation.y += dt * 0.22;
+  }
+  updateLocation();
+  renderer.render(scene, camera);
+
+  frameCount++;
+  fpsTime += dt;
+  if (fpsTime >= 0.6) {
+    fpsCounter.textContent = `${Math.round(frameCount / fpsTime)} FPS`;
+    frameCount = 0;
+    fpsTime = 0;
+  }
+}
+
+function onResize() {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  const qScale = { low: 0.75, medium: 1, high: 1.25, ultra: 1.5 }[gameSettings.quality] || 1;
+  renderer.setPixelRatio(Math.min((window.devicePixelRatio || 1) * (gameSettings.scale / 100) * qScale, 2));
+}
+window.addEventListener('resize', onResize);
+
+// Position the chase camera behind the avatar before the title screen appears.
+updateAvatar(0);
+updateCameraRig(1);
+
+// Show a short RyZe Studios splash, then reveal the illustrated Project Casino title screen.
+// The character artwork is preloaded so the title carousel does not flash empty while switching slides.
+animate();
+revealCinematicTitleScreen().catch(error => {
+  console.warn('Cinematic title preload failed; opening the title screen anyway.', error);
+  loadingScreen.classList.add('hidden');
+  startScreen.classList.add('visible');
+});

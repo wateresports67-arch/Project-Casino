@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#050506" />
+    <meta name="description" content="Project Casino — explore a cinematic luxury resort with friends." />
+    <title>Project Casino</title>
+    <link rel="icon" type="image/png" href="./assets/project-casino-logo.png" />
+  </head>
+  <body>
+    <div id="app">
+      <div id="game-root"></div>
+      <div id="hud" aria-hidden="true">
+        <div class="top-left">
+          <img class="brand-mark-image" src="./assets/project-casino-logo.png" alt="Project Casino logo" />
+          <div>
+            <div class="hud-kicker">PROJECT CASINO</div>
+            <div class="hud-location" id="location-label">THE GRAND ATRIUM</div>
+          </div>
+        </div>
+        <div class="top-right">
+          <span class="status-dot"></span>
+          <span id="network-hud-status">OFFLINE</span>
+          <span class="hud-separator">•</span>
+          <span id="view-mode-label">THIRD-PERSON VIEW</span>
+        </div>
+        <div id="crosshair"></div>
+        <div class="bottom-left" id="help-hint">WASD / ARROWS MOVE <span>•</span> MOUSE ORBIT <span>•</span> SHIFT SPRINT <span>•</span> SPACE JUMP <span>•</span> V SWITCH VIEW <span>•</span> E TALK TO NPCS <span>•</span> WHEEL CAMERA ZOOM</div>
+        <div class="bottom-right" id="fps-counter">-- FPS</div>
+      </div>
+
+      <div id="npc-interaction-hint" class="npc-interaction-hint" aria-hidden="true">PRESS <kbd>E</kbd> TO TALK</div>
+      <div id="npc-dialogue" class="npc-dialogue" role="status" aria-live="polite" aria-atomic="true" hidden>
+        <div class="npc-dialogue-speaker" id="npc-dialogue-speaker">CASINO STAFF</div>
+        <div class="npc-dialogue-text" id="npc-dialogue-text"></div>
+      </div>
+
+      <div id="start-screen" class="screen start-screen visible">
+        <div class="start-art-backdrop" aria-hidden="true"><img id="start-art-blur" src="./assets/loading/joe-frumple-reference-01-suited-portrait.png" alt="" /></div>
+        <div class="start-art-pane" aria-hidden="true">
+          <img id="start-art-image" src="./assets/loading/joe-frumple-reference-01-suited-portrait.png" alt="" />
+          <div class="start-art-vignette"></div>
+          <div class="start-art-caption"><span>THE MAIN CHARACTER</span><strong>JOE FRUMPLE</strong><small>PROJECT CASINO</small></div>
+          <div class="start-art-index" id="start-art-index">01 / 05</div>
+        </div>
+        <div class="screen-card start-card">
+          <div class="studio-wordmark"><span class="studio-monogram">RZ</span><span class="studio-wordmark-copy"><strong>RyZe Studios</strong><small>PRESENTS</small></span></div>
+          <img class="title-logo" src="./assets/project-casino-logo.png" alt="Project Casino" />
+          <div class="eyebrow">A SHARED LUXURY RESORT EXPLORATION</div>
+          <h1>PROJECT<br /><em>CASINO</em></h1>
+          <p>Explore a cinematic casino resort, meet friends, and walk the grand atrium together.</p>
+
+          <section class="multiplayer-panel" aria-label="Online multiplayer room">
+            <div class="panel-heading">
+              <span>PLAY WITH FRIENDS</span>
+              <span class="connection-pill" id="connection-status">OFFLINE</span>
+            </div>
+            <label class="field-label" for="player-name">PLAYER NAME</label>
+            <input id="player-name" class="lobby-input" maxlength="18" value="Joe Frumple" autocomplete="nickname" />
+            <div class="field-row">
+              <div class="field-grow">
+                <label class="field-label" for="room-code">ROOM CODE</label>
+                <input id="room-code" class="lobby-input room-input" maxlength="8" placeholder="ENTER CODE" autocomplete="off" spellcheck="false" />
+              </div>
+              <button class="small-button" id="copy-room-code" type="button" title="Copy room code" disabled>COPY</button>
+            </div>
+            <label class="field-label" for="server-url">MULTIPLAYER SERVER</label>
+            <input id="server-url" class="lobby-input" value="ws://127.0.0.1:3001/ws" autocomplete="url" spellcheck="false" />
+            <div class="field-help">For friends outside your home, use your hosted secure server address (wss://...).</div>
+            <div class="lobby-actions">
+              <button id="create-room" class="lobby-button secondary-button" type="button">CREATE ROOM</button>
+              <button id="join-room" class="lobby-button secondary-button" type="button">JOIN ROOM</button>
+            </div>
+            <div class="multiplayer-status" id="multiplayer-status" role="status" aria-live="polite">Not connected · connect a server to invite friends.</div>
+          </section>
+
+          <button id="start-button" class="primary-button">EXPLORE SOLO <span>↗</span></button>
+          <button id="open-settings-start" class="lobby-button settings-open-button" type="button">SETTINGS</button>
+          <div class="screen-foot">WASD / arrows move&nbsp; • &nbsp;Mouse orbit&nbsp; • &nbsp;V switch view&nbsp; • &nbsp;E talk to NPCs&nbsp; • &nbsp;Mouse wheel camera zoom&nbsp; • &nbsp;ESC pause</div>
+        </div>
+      </div>
+
+      <div id="pause-screen" class="screen pause-screen" role="dialog" aria-modal="true" aria-label="Project Casino pause menu">
+        <div class="pause-shell">
+          <header class="pause-header">
+            <div class="pause-brand">
+              <img src="./assets/project-casino-logo.png" alt="" />
+              <div><strong>PROJECT CASINO</strong><span>RYZE STUDIOS · RESORT EXPLORATION</span></div>
+            </div>
+            <div class="pause-header-status"><span class="pause-live-dot"></span><span id="pause-session-status">SOLO SESSION</span><span class="pause-header-divider">/</span><span id="pause-room-status">NOT IN A ROOM</span></div>
+          </header>
+          <nav class="pause-nav" aria-label="Pause menu sections" role="tablist">
+            <button class="pause-tab active" data-pause-tab="map" type="button" role="tab" aria-selected="true">MAP</button>
+            <button class="pause-tab" data-pause-tab="brief" type="button" role="tab" aria-selected="false">BRIEF</button>
+            <button class="pause-tab" data-pause-tab="stats" type="button" role="tab" aria-selected="false">STATS</button>
+            <button class="pause-tab" data-pause-tab="online" type="button" role="tab" aria-selected="false">ONLINE</button>
+            <button class="pause-tab" data-pause-tab="settings" type="button" role="tab" aria-selected="false">SETTINGS</button>
+            <button class="pause-tab" data-pause-tab="game" type="button" role="tab" aria-selected="false">GAME</button>
+          </nav>
+          <main class="pause-main">
+            <section class="pause-page active" data-pause-page="map" role="tabpanel">
+              <div class="pause-map-layout">
+                <div class="pause-map-frame">
+                  <div class="pause-map-heading"><span>THE RESORT</span><small>PROPERTY DIRECTORY · PROJECT CASINO</small></div>
+                  <svg class="resort-map" viewBox="0 0 820 470" role="img" aria-label="Illustrated map of the Project Casino resort">
+                    <defs>
+                      <pattern id="map-grid" width="28" height="28" patternUnits="userSpaceOnUse"><path d="M28 0H0V28" fill="none" stroke="#9aa9a8" stroke-opacity=".13" stroke-width="1"/></pattern>
+                      <linearGradient id="map-gold" x1="0" x2="1"><stop stop-color="#d49a55"/><stop offset="1" stop-color="#f1cf91"/></linearGradient>
+                    </defs>
+                    <rect width="820" height="470" fill="#182b32"/><rect width="820" height="470" fill="url(#map-grid)"/>
+                    <path class="map-road" d="M-20 385 C120 332 192 375 300 325 S500 267 840 320"/><path class="map-road-edge" d="M-20 385 C120 332 192 375 300 325 S500 267 840 320"/>
+                    <path class="map-road" d="M360 -20 C328 86 388 145 355 225 S342 370 410 490"/><path class="map-road-edge" d="M360 -20 C328 86 388 145 355 225 S342 370 410 490"/>
+                    <path class="map-walk" d="M120 90 L680 90 L720 185 L600 260 L180 245 L120 90"/>
+                    <rect class="map-zone map-zone-main" x="280" y="100" width="270" height="125" rx="8"/><text x="415" y="158" class="map-zone-title">CASINO FLOOR</text><text x="415" y="181" class="map-zone-sub">MAIN RESORT</text>
+                    <rect class="map-zone" x="70" y="130" width="165" height="108" rx="8"/><text x="152" y="178" class="map-zone-title">SKYLINE</text><text x="152" y="198" class="map-zone-sub">LOUNGE</text>
+                    <rect class="map-zone" x="590" y="130" width="170" height="108" rx="8"/><text x="675" y="178" class="map-zone-title">GARDEN</text><text x="675" y="198" class="map-zone-sub">DINING</text>
+                    <rect class="map-zone map-zone-atrium" x="290" y="270" width="240" height="105" rx="8"/><text x="410" y="318" class="map-zone-title">GRAND ATRIUM</text><text x="410" y="340" class="map-zone-sub">FOUNTAIN · LOBBY</text>
+                    <rect class="map-zone" x="40" y="278" width="180" height="68" rx="8"/><text x="130" y="318" class="map-zone-title">GALLERY WALK</text>
+                    <rect class="map-zone" x="595" y="278" width="180" height="68" rx="8"/><text x="685" y="318" class="map-zone-title">ENTRANCE</text>
+                    <g class="map-point" transform="translate(415 115)"><circle r="13"/><path d="M-4 0h8M0-4v8"/></g>
+                    <g id="pause-map-player-marker" class="map-player" transform="translate(410 390)"><circle r="17"/><path d="M0-9L7 7H-7Z"/></g><text id="pause-map-player-label" x="438" y="394" class="map-you-label">YOU ARE HERE</text>
+                    <text x="25" y="35" class="map-compass">N ↑</text><text x="795" y="447" text-anchor="end" class="map-scale">ILLUSTRATED RESORT PLAN · NOT TO SCALE</text>
+                  </svg>
+                  <div class="pause-map-legend"><span><i class="legend-player"></i> YOUR POSITION</span><span><i class="legend-poi"></i> AREA OF INTEREST</span><span>SELECT A TAB TO EXPLORE</span></div>
+                </div>
+                <aside class="pause-map-details">
+                  <div class="pause-section-kicker">CURRENT LOCATION</div>
+                  <h2 id="pause-current-location">THE GRAND ATRIUM</h2>
+                  <p>Take a look around the resort. Every wing has its own atmosphere, staff, and places to discover.</p>
+                  <div class="pause-detail-line"><span>SESSION</span><strong id="pause-session-time">00:00</strong></div>
+                  <div class="pause-detail-line"><span>PEOPLE IN YOUR ROOM</span><strong id="pause-player-count">1</strong></div>
+                  <button id="pause-resume-map" class="pause-action-primary" type="button">RETURN TO GAME <span>↗</span></button>
+                  <div class="pause-control-note"><kbd>ESC</kbd> RESUME <span>·</span> <kbd>W</kbd><kbd>S</kbd> CHANGE SECTION</div>
+                </aside>
+              </div>
+            </section>
+            <section class="pause-page" data-pause-page="brief" role="tabpanel">
+              <div class="pause-page-heading"><span>RESORT BRIEF</span><small>A FEW PLACES TO START</small></div>
+              <div class="pause-brief-grid">
+                <article class="pause-feature-card"><span class="brief-number">01</span><div><small>DISCOVER</small><h3>THE GRAND ATRIUM</h3><p>Visit the central fountain, take in the architecture, and find the guest services team.</p></div></article>
+                <article class="pause-feature-card"><span class="brief-number">02</span><div><small>MEET THE PEOPLE</small><h3>THE CASINO FLOOR</h3><p>Say hello to the dealers and guests. Walk up to someone and press E to talk.</p></div></article>
+                <article class="pause-feature-card"><span class="brief-number">03</span><div><small>TAKE A BREAK</small><h3>THE SKYLINE LOUNGE</h3><p>Find the lounge, look out over the city, and enjoy the resort atmosphere.</p></div></article>
+                <article class="pause-feature-card"><span class="brief-number">04</span><div><small>BRING FRIENDS</small><h3>EXPLORE TOGETHER</h3><p>Create or join an online room from the title screen and explore with friends.</p></div></article>
+              </div>
+            </section>
+            <section class="pause-page" data-pause-page="stats" role="tabpanel">
+              <div class="pause-page-heading"><span>SESSION STATISTICS</span><small>THIS VISIT</small></div>
+              <div class="pause-stats-grid">
+                <article><small>TIME IN RESORT</small><strong id="pause-stat-time">00:00</strong><span>Current session</span></article>
+                <article><small>CURRENT AREA</small><strong id="pause-stat-area">ATRIUM</strong><span>Where Joe is standing</span></article>
+                <article><small>ONLINE PLAYERS</small><strong id="pause-stat-players">1</strong><span>Including you</span></article>
+                <article><small>RESORT STAFF & GUESTS</small><strong>21</strong><span>Characters around the resort</span></article>
+              </div>
+              <p class="pause-muted-note">These are local exploration statistics. No wagers, casino balances, or gambling statistics are recorded.</p>
+            </section>
+            <section class="pause-page" data-pause-page="online" role="tabpanel">
+              <div class="pause-page-heading"><span>ONLINE SESSION</span><small>EXPLORE WITH FRIENDS</small></div>
+              <div class="pause-online-card">
+                <div class="pause-online-indicator" id="pause-online-dot"></div>
+                <div class="pause-online-copy"><strong id="pause-online-title">PLAYING SOLO</strong><p id="pause-online-description">Create or join a room from the title screen to meet friends in the resort.</p></div>
+              </div>
+              <div class="pause-room-row"><div><small>ROOM CODE</small><strong id="pause-online-code">— — — — — —</strong></div><button id="pause-copy-room" class="pause-action-secondary" type="button" disabled>COPY CODE</button></div>
+              <div class="pause-room-row"><div><small>MULTIPLAYER SERVER</small><strong id="pause-online-server">Not connected</strong></div></div>
+            </section>
+            <section class="pause-page" data-pause-page="game" role="tabpanel">
+              <div class="pause-page-heading"><span>GAME</span><small>PROJECT CASINO · RYZE STUDIOS</small></div>
+              <div class="pause-game-layout">
+                <div><div class="pause-game-mark">PC</div><h2>YOUR RESORT<br /><em>IS WAITING.</em></h2><p>Pick up where you left off, adjust your experience, or return to the title screen.</p></div>
+                <div class="pause-game-actions"><button id="resume-button" class="pause-action-primary" type="button">RESUME EXPLORING <span>↗</span></button><button id="pause-open-settings" class="pause-action-secondary" type="button">SETTINGS</button><button id="pause-return-title" class="pause-action-secondary" type="button">RETURN TO TITLE</button></div>
+              </div>
+            </section>
+          </main>
+          <footer class="pause-footer"><div class="pause-footer-brand">RYZE STUDIOS <span>×</span> PROJECT CASINO</div><div class="pause-footer-controls"><kbd>ESC</kbd> RESUME <span>·</span> <kbd>ENTER</kbd> SELECT <span>·</span> <kbd>←</kbd><kbd>→</kbd> CHANGE TAB</div><div class="pause-footer-version">VERSION 0.9.0</div></footer>
+        </div>
+      </div>
+
+      <div id="settings-screen" class="screen settings-screen" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+        <div class="screen-card settings-card">
+          <div class="eyebrow">MAKE THE RESORT YOURS</div>
+          <h2 id="settings-title">SETTINGS</h2>
+          <div class="settings-tabs" role="tablist">
+            <button class="settings-tab active" data-tab="display" type="button">DISPLAY</button>
+            <button class="settings-tab" data-tab="audio" type="button">AUDIO</button>
+            <button class="settings-tab" data-tab="controls" type="button">CONTROLS</button>
+            <button class="settings-tab" data-tab="accessibility" type="button">ACCESSIBILITY</button>
+            <button class="settings-tab" data-tab="updates" type="button">UPDATES</button>
+          </div>
+          <div class="settings-content">
+            <section class="settings-page active" data-page="display">
+              <label class="setting-row"><span>Display mode</span><select id="setting-display-mode"><option value="windowed">Windowed</option><option value="borderless">Borderless windowed</option><option value="fullscreen">Fullscreen</option></select></label>
+              <label class="setting-row"><span>Graphics quality</span><select id="setting-quality"><option value="low">Low</option><option value="medium">Medium</option><option value="high" selected>High</option><option value="ultra">Ultra</option></select></label>
+              <label class="setting-row"><span>Resolution scale <output id="scale-value">100%</output></span><input id="setting-scale" type="range" min="50" max="150" step="5" value="100"></label>
+              <label class="setting-row"><span>Frame rate limit</span><select id="setting-fps"><option value="30">30 FPS</option><option value="60">60 FPS</option><option value="90">90 FPS</option><option value="120">120 FPS</option><option value="144">144 FPS</option><option value="165">165 FPS</option><option value="240">240 FPS</option><option value="0">Unlimited</option></select></label>
+              <label class="setting-row"><span>Field of view <output id="fov-value">90°</output></span><input id="setting-fov" type="range" min="70" max="110" value="90"></label>
+              <label class="setting-check"><input id="setting-shadows" type="checkbox" checked><span>Dynamic shadows</span></label>
+              <label class="setting-check"><input id="setting-antialias" type="checkbox" checked><span>Antialiasing (apply after restart)</span></label>
+              <label class="setting-check"><input id="setting-motion-blur" type="checkbox"><span>Motion blur (off; no blur effect is used in this build)</span></label>
+            </section>
+            <section class="settings-page" data-page="audio">
+              <label class="setting-row"><span>Master volume <output id="master-value">100%</output></span><input id="volume-master" type="range" min="0" max="100" value="100"></label>
+              <label class="setting-row"><span>Music <output id="music-value">80%</output></span><input id="volume-music" type="range" min="0" max="100" value="80"></label>
+              <label class="setting-row"><span>Sound effects <output id="sfx-value">100%</output></span><input id="volume-sfx" type="range" min="0" max="100" value="100"></label>
+              <label class="setting-row"><span>Voice / dialogue <output id="voice-value">100%</output></span><input id="volume-voice" type="range" min="0" max="100" value="100"></label>
+              <label class="setting-check"><input id="setting-mute-background" type="checkbox"><span>Mute when game is in the background</span></label>
+              <p class="settings-note">Voice lines use your system speech voice when available. Voice and master volume settings control NPC dialogue; subtitles remain available if speech is unavailable.</p>
+            </section>
+            <section class="settings-page" data-page="controls">
+              <label class="setting-row"><span>Mouse / controller look sensitivity <output id="sensitivity-value">100%</output></span><input id="setting-sensitivity" type="range" min="25" max="200" value="100"></label>
+              <label class="setting-check"><input id="setting-invert-x" type="checkbox"><span>Invert horizontal look</span></label>
+              <label class="setting-check"><input id="setting-invert-y" type="checkbox"><span>Invert vertical look</span></label>
+              <div class="keybind-heading"><span>KEYBOARD BINDINGS</span><button class="small-button" id="keybind-reset" type="button">RESET KEYS</button></div>
+              <div class="keybind-grid">
+                <div class="keybind-row"><span>Move forward</span><button class="keybind-button" data-bind="forward" type="button">W</button></div>
+                <div class="keybind-row"><span>Move backward</span><button class="keybind-button" data-bind="backward" type="button">S</button></div>
+                <div class="keybind-row"><span>Move left</span><button class="keybind-button" data-bind="left" type="button">A</button></div>
+                <div class="keybind-row"><span>Move right</span><button class="keybind-button" data-bind="right" type="button">D</button></div>
+                <div class="keybind-row"><span>Sprint</span><button class="keybind-button" data-bind="sprint" type="button">LEFT SHIFT</button></div>
+                <div class="keybind-row"><span>Jump</span><button class="keybind-button" data-bind="jump" type="button">SPACE</button></div>
+                <div class="keybind-row"><span>Switch camera</span><button class="keybind-button" data-bind="switchCamera" type="button">V</button></div>
+                <div class="keybind-row"><span>Pause</span><button class="keybind-button" data-bind="pause" type="button">ESC</button></div>
+              </div>
+              <div class="controller-panel">
+                <div class="controller-heading"><span>CONTROLLER SUPPORT</span><span id="controller-status" class="controller-status">CHECKING…</span></div>
+                <p>Left stick moves, right stick looks. Choose the controller buttons below. Works with standard Xbox and PlayStation-style layouts.</p>
+                <label class="setting-row controller-select-row"><span>Jump button</span><select id="controller-jump"><option value="0">A / Cross</option><option value="1">B / Circle</option><option value="2">X / Square</option><option value="3">Y / Triangle</option><option value="4">Left bumper</option><option value="5">Right bumper</option><option value="10">Left stick click</option><option value="11">Right stick click</option></select></label>
+                <label class="setting-row controller-select-row"><span>Sprint button</span><select id="controller-sprint"><option value="10">Left stick click</option><option value="4">Left bumper</option><option value="5">Right bumper</option><option value="11">Right stick click</option><option value="1">B / Circle</option><option value="2">X / Square</option></select></label>
+                <label class="setting-row controller-select-row"><span>Switch camera button</span><select id="controller-camera"><option value="3">Y / Triangle</option><option value="2">X / Square</option><option value="1">B / Circle</option><option value="0">A / Cross</option><option value="5">Right bumper</option><option value="4">Left bumper</option></select></label>
+                <label class="setting-row controller-select-row"><span>Pause button</span><select id="controller-pause"><option value="9">Menu / Options</option><option value="8">View / Share</option><option value="12">D-pad up</option></select></label>
+                <label class="setting-row controller-select-row"><span>Stick deadzone <output id="deadzone-value">16%</output></span><input id="setting-gamepad-deadzone" type="range" min="5" max="35" value="16"></label>
+              </div>
+              <p class="settings-note" id="keybind-message" aria-live="polite">Select a key above, then press the key you want to use. Controller support uses the standard gamepad layout.</p>
+            </section>
+            <section class="settings-page" data-page="accessibility">
+              <label class="setting-row"><span>Subtitle size</span><select id="setting-subtitle-size"><option value="small">Small</option><option value="medium" selected>Medium</option><option value="large">Large</option></select></label>
+              <label class="setting-row"><span>Subtitle background <output id="subtitle-opacity-value">70%</output></span><input id="setting-subtitle-opacity" type="range" min="0" max="100" value="70"></label>
+              <label class="setting-row"><span>Color filter</span><select id="setting-color-filter"><option value="none">Off</option><option value="protanopia">Protanopia</option><option value="deuteranopia">Deuteranopia</option><option value="tritanopia">Tritanopia</option><option value="grayscale">Grayscale</option></select></label>
+              <label class="setting-check"><input id="setting-reduce-shake" type="checkbox" checked><span>Reduce camera shake</span></label>
+              <label class="setting-check"><input id="setting-tap-prompts" type="checkbox" checked><span>Use tap prompts instead of hold prompts where supported</span></label>
+              <p class="settings-note">NPC dialogue includes subtitle sizing and background opacity. Press E near a dealer or guest to hear a voice line.</p>
+            </section>
+            <section class="settings-page" data-page="updates">
+              <div class="update-version">Installed version <strong id="installed-version">0.9.0</strong></div>
+              <p class="settings-note" id="update-status">Update checks are available in installed desktop builds.</p>
+              <button id="check-updates" class="lobby-button" type="button">CHECK FOR UPDATES</button>
+              <button id="download-update" class="lobby-button" type="button" hidden>DOWNLOAD UPDATE</button>
+              <button id="install-update" class="primary-button" type="button" hidden>RESTART AND INSTALL</button>
+            </section>
+          </div>
+          <div class="settings-footer"><button id="settings-reset" class="small-button" type="button">RESET DEFAULTS</button><button id="settings-close" class="primary-button" type="button">DONE</button></div>
+        </div>
+      </div>
+
+      <div id="loading-screen" class="loading-screen">
+        <div class="loading-art-backdrop" aria-hidden="true"><img id="loading-art-blur" src="./assets/loading/joe-frumple-reference-01-suited-portrait.png" alt="" /></div>
+        <div class="loading-art-pane" aria-hidden="true"><img id="loading-art-image" src="./assets/loading/joe-frumple-reference-01-suited-portrait.png" alt="" /><div class="loading-art-vignette"></div></div>
+        <div class="loading-inner">
+          <div class="studio-wordmark loading-wordmark"><span class="studio-monogram">RZ</span><span class="studio-wordmark-copy"><strong>RyZe Studios</strong><small>PRESENTS</small></span></div>
+          <img class="loading-logo-image" src="./assets/project-casino-logo.png" alt="Project Casino" />
+          <div class="loading-game-title">PROJECT <em>CASINO</em></div>
+          <div class="loading-title">PREPARING THE RESORT</div>
+          <div class="loading-track"><span></span></div>
+          <div class="loading-footer">A RYZE STUDIOS PRODUCTION</div>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
