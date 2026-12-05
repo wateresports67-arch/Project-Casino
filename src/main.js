@@ -179,8 +179,8 @@ const network = {
 };
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x080c16);
-scene.fog = new THREE.Fog(0x080c16, 48, 145);
+scene.background = new THREE.Color(0x8eabc0);
+scene.fog = new THREE.Fog(0x8eabc0, 105, 310);
 
 const camera = new THREE.PerspectiveCamera(gameSettings.fov, window.innerWidth / window.innerHeight, 0.08, 240);
 camera.position.set(0, 1.7, 18);
@@ -1016,6 +1016,141 @@ for (let tableIndex = 0; tableIndex < tableCenters.length; tableIndex += 1) {
   }
 }
 
+// ORIGINAL OUTDOOR CITY DISTRICT
+// A walkable urban neighborhood surrounds the resort. All geometry is original
+// procedural scenery; no GTA V map, character, or extracted game assets are used.
+const cityAsphalt = new THREE.MeshStandardMaterial({ color: 0x30363d, roughness: 0.96 });
+const cityConcrete = new THREE.MeshStandardMaterial({ color: 0x777b7d, roughness: 0.94 });
+const cityPaint = new THREE.MeshStandardMaterial({ color: 0xd9d6c8, roughness: 0.8 });
+const cityGlass = new THREE.MeshStandardMaterial({ color: 0x456477, roughness: 0.22, metalness: 0.32, emissive: 0x152b39, emissiveIntensity: 0.18 });
+const cityWindowLit = new THREE.MeshStandardMaterial({ color: 0xf0c77d, emissive: 0xd18a3d, emissiveIntensity: 0.48, roughness: 0.4 });
+const cityTrim = new THREE.MeshStandardMaterial({ color: 0x292f35, roughness: 0.72, metalness: 0.18 });
+const cityBuildingMats = [
+  new THREE.MeshStandardMaterial({ color: 0x77716b, roughness: 0.88 }),
+  new THREE.MeshStandardMaterial({ color: 0x9a9285, roughness: 0.9 }),
+  new THREE.MeshStandardMaterial({ color: 0x555f68, roughness: 0.86 }),
+  new THREE.MeshStandardMaterial({ color: 0x8b8176, roughness: 0.9 }),
+  new THREE.MeshStandardMaterial({ color: 0x646d6b, roughness: 0.88 })
+];
+const cityGround = new THREE.Mesh(new THREE.PlaneGeometry(220, 190), cityAsphalt);
+cityGround.rotation.x = -Math.PI / 2;
+cityGround.position.set(0, -0.055, 78);
+cityGround.receiveShadow = true;
+scene.add(cityGround);
+
+// Main boulevard, cross street, sidewalks, lane dividers and pedestrian crossings.
+const boulevard = new THREE.Mesh(new THREE.PlaneGeometry(220, 16), cityAsphalt);
+boulevard.rotation.x = -Math.PI / 2;
+boulevard.position.set(0, 0.012, 53);
+boulevard.receiveShadow = true;
+scene.add(boulevard);
+const crossStreet = new THREE.Mesh(new THREE.PlaneGeometry(14, 150), cityAsphalt);
+crossStreet.rotation.x = -Math.PI / 2;
+crossStreet.position.set(0, 0.014, 94);
+scene.add(crossStreet);
+for (const x of [-110, 110]) {
+  const sidewalk = new THREE.Mesh(new THREE.PlaneGeometry(220, 4.2), cityConcrete);
+  sidewalk.rotation.x = -Math.PI / 2;
+  sidewalk.position.set(0, 0.025, x < 0 ? 43 : 63);
+  scene.add(sidewalk);
+}
+for (let x = -105; x <= 105; x += 10) {
+  const dash = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 0.18), cityPaint);
+  dash.rotation.x = -Math.PI / 2;
+  dash.position.set(x, 0.035, 53);
+  scene.add(dash);
+}
+for (let lane = -1; lane <= 1; lane += 2) {
+  for (let z = 78; z < 145; z += 7) {
+    const dash = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 3.8), cityPaint);
+    dash.rotation.x = -Math.PI / 2;
+    dash.position.set(lane * 3.6, 0.035, z);
+    scene.add(dash);
+  }
+}
+for (let i = 0; i < 8; i++) {
+  const stripe = new THREE.Mesh(new THREE.PlaneGeometry(1.25, 7.5), cityPaint);
+  stripe.rotation.x = -Math.PI / 2;
+  stripe.position.set(-4.4 + i * 1.25, 0.04, 44.5);
+  scene.add(stripe);
+}
+
+function addCityBuilding(x, z, width, depth, height, material, seed) {
+  box(width, height, depth, material, [x, height / 2, z], { collider: true });
+  box(width + 0.5, 0.42, depth + 0.5, cityTrim, [x, height + 0.2, z]);
+  box(width + 0.25, 0.22, depth + 0.25, cityConcrete, [x, 0.14, z]);
+  const columns = Math.max(3, Math.floor(width / 3.6));
+  const floors = Math.max(2, Math.floor((height - 2.2) / 3.2));
+  for (let floorIndex = 0; floorIndex < floors; floorIndex++) {
+    const y = 2.1 + floorIndex * 3.15;
+    for (let col = 0; col < columns; col++) {
+      const wx = x - width / 2 + (col + 0.5) * width / columns;
+      const lit = ((col * 7 + floorIndex * 11 + seed) % 6) === 0;
+      const windowMat = lit ? cityWindowLit : cityGlass;
+      box(Math.min(1.65, width / columns - 0.55), 1.62, 0.11, windowMat, [wx, y, z - depth / 2 - 0.065], { castShadow: false, receiveShadow: false });
+      box(Math.min(1.65, width / columns - 0.55), 1.62, 0.11, windowMat, [wx, y, z + depth / 2 + 0.065], { castShadow: false, receiveShadow: false });
+    }
+  }
+  for (let side of [-1, 1]) {
+    for (let col = 0; col < 3; col++) {
+      const wz = z - depth / 2 + (col + 0.5) * depth / 3;
+      for (let floorIndex = 0; floorIndex < floors; floorIndex++) {
+        const y = 2.1 + floorIndex * 3.15;
+        box(0.11, 1.55, 1.45, cityGlass, [x + side * (width / 2 + 0.065), y, wz], { castShadow: false, receiveShadow: false });
+      }
+    }
+  }
+  // A restrained ground-floor storefront gives each block a street-level scale.
+  box(width * 0.48, 2.35, 0.16, cityTrim, [x, 1.45, z - depth / 2 - 0.12]);
+  box(width * 0.39, 1.35, 0.08, cityGlass, [x, 1.48, z - depth / 2 - 0.22], { castShadow: false });
+}
+
+// Mid-rise blocks around the boulevard and cross street.
+const cityBlocks = [
+  [-77, 83, 25, 25, 25], [-43, 84, 24, 24, 18],
+  [43, 84, 24, 24, 22], [77, 83, 25, 25, 29],
+  [-77, 121, 27, 27, 31], [-42, 122, 25, 26, 23],
+  [42, 122, 25, 26, 27], [77, 121, 27, 27, 34],
+  [-78, 43, 24, 18, 15], [78, 43, 24, 18, 17]
+];
+cityBlocks.forEach((b, i) => addCityBuilding(...b, cityBuildingMats[i % cityBuildingMats.length], i + 3));
+
+// Street trees and lamps add scale and visual rhythm without heavy assets.
+const treeTrunkMat = new THREE.MeshStandardMaterial({ color: 0x594331, roughness: 1 });
+const treeLeafMat = new THREE.MeshStandardMaterial({ color: 0x315d48, roughness: 0.96 });
+const lampMat = new THREE.MeshStandardMaterial({ color: 0x252b31, metalness: 0.62, roughness: 0.38 });
+const lampGlow = new THREE.MeshStandardMaterial({ color: 0xffe0a2, emissive: 0xffc46c, emissiveIntensity: 1.4 });
+for (const side of [-1, 1]) {
+  for (let z = 38; z <= 126; z += 18) {
+    const x = side * 18;
+    cylinder(0.16, 0.21, 3.1, treeTrunkMat, [x, 1.55, z], 9);
+    sphere(1.35, treeLeafMat, [x, 3.55, z], [1.0, 1.25, 1.0]);
+    const lampX = side * 11.5;
+    cylinder(0.07, 0.11, 5.6, lampMat, [lampX, 2.8, z + 5], 8);
+    box(1.05, 0.12, 0.3, lampMat, [lampX + side * 0.35, 5.5, z + 5]);
+    sphere(0.18, lampGlow, [lampX + side * 0.72, 5.38, z + 5], [1.2, 0.55, 0.8]);
+  }
+}
+
+// Parked vehicles are decorative traffic props along the curb.
+const carPaints = [0x26394b, 0x777b80, 0x25282d, 0x8c3e32, 0xc3b99f, 0x31564d];
+const tireMat = new THREE.MeshStandardMaterial({ color: 0x111315, roughness: 0.98 });
+const carGlass = new THREE.MeshStandardMaterial({ color: 0x263d4a, roughness: 0.18, metalness: 0.28 });
+for (let i = 0; i < 8; i++) {
+  const x = -88 + i * 25;
+  const z = i % 2 === 0 ? 47.5 : 59;
+  const paint = new THREE.MeshStandardMaterial({ color: carPaints[i % carPaints.length], roughness: 0.42, metalness: 0.32 });
+  box(4.25, 0.78, 1.9, paint, [x, 0.72, z]);
+  box(2.35, 0.82, 1.62, carGlass, [x - 0.05, 1.42, z]);
+  for (const wheelX of [-1.35, 1.35]) {
+    for (const wheelZ of [-0.98, 0.98]) {
+      cylinder(0.39, 0.39, 0.2, tireMat, [x + wheelX, 0.43, z + wheelZ], 12, { collider: false }).rotation.z = Math.PI / 2;
+    }
+  }
+  box(0.18, 0.22, 0.08, cityWindowLit, [x + 2.12, 0.83, z - 0.5], { castShadow: false });
+  box(0.18, 0.22, 0.08, cityWindowLit, [x + 2.12, 0.83, z + 0.5], { castShadow: false });
+}
+
 // Add collision boundaries at the perimeter; the open entry remains passable.
 colliders.push({ minX: -36, maxX: 36, minZ: -29, maxZ: -27.7 });
 colliders.push({ minX: -37, maxX: -35.4, minZ: -28, maxZ: 28 });
@@ -1119,11 +1254,13 @@ setCameraMode('thirdPerson');
 setMultiplayerStatus('Not connected · connect a server to invite friends.');
 
 function collidesAt(x, z) {
-  if (x < -34.8 || x > 34.8 || z < -26.8 || z > 26.7) {
-    // Permit passage through the main entrance only.
+  // Keep the original resort interior enclosed, but let the player leave
+  // through the front doors and explore the new outdoor city district.
+  if (z < 29.6 && (x < -34.8 || x > 34.8 || z < -26.8 || z > 26.7)) {
     const inDoor = Math.abs(x) < 5.5 && z > 26.7 && z < 29.6;
     if (!inDoor) return true;
   }
+  if (z >= 29.6 && (x < -108 || x > 108 || z > 145)) return true;
   for (const c of colliders) {
     if (x + player.radius > c.minX && x - player.radius < c.maxX && z + player.radius > c.minZ && z - player.radius < c.maxZ) return true;
   }
