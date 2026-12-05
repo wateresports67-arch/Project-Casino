@@ -1256,6 +1256,15 @@ createGuest(-226, 342, { coat: 0x72504a, detail: 0xe5d6c5, skin: 0xc28b69, hair:
 createGuest(226, 358, { coat: 0x384e5f, detail: 0xd5d9d6, skin: 0x9b6a4e, hair: 0x181819, pants: 0x262b32 },
   [[226, 358], [132, 358], [132, 342], [226, 342]], 0.79,
   { name: 'Noah', role: 'pedestrian', lines: extendedWalkerLines, speechPitch: 1.02 });
+createGuest(29, 82, {
+  coat: 0x465d76, detail: 0xe8dfcf, skin: 0xb78262, hair: 0x241c19, pants: 0x252a32
+}, [[29, 82]], 0, {
+  name: 'Sierra', role: 'pedestrian', stationary: true,
+  lines: ['Want to test that GT3 RS? I have a checkpoint run mapped out.',
+    'Four gates, one clock. No traffic shortcuts through the buildings.',
+    'The best time is saved, so you can come back and beat it.'],
+  speechPitch: 1.03, speechRate: 1.02
+});
 
 // ORIGINAL OUTDOOR CITY DISTRICT
 // A walkable urban neighborhood surrounds the resort. All geometry is original
@@ -2459,6 +2468,34 @@ cityMissionWaypoint.position.set(0,0,390);
 cityMissionWaypoint.visible = false;
 scene.add(cityMissionWaypoint);
 const cityMission = {active:false,completed:false,target:new THREE.Vector3(0,0,390)};
+const citySprintTrial = {
+  active: false, completed: false, failed: false, startTime: 0, remaining: 135,
+  checkpointIndex: 0,
+  checkpoints: [
+    new THREE.Vector3(0, 148, 0),
+    new THREE.Vector3(142, 248, 0),
+    new THREE.Vector3(-142, 348, 0),
+    new THREE.Vector3(0, 390, 0)
+  ],
+  bestTime: Number(localStorage.getItem('projectGtaXSprintBest')) || 0
+};
+const sprintMarker = new THREE.Group();
+const sprintMarkerMaterial = new THREE.MeshStandardMaterial({
+  color: 0xe7b45f, emissive: 0x9c5f19, emissiveIntensity: 1.25,
+  transparent: true, opacity: 0.92, roughness: 0.32, metalness: 0.18
+});
+const sprintMarkerRing = new THREE.Mesh(new THREE.TorusGeometry(2.9, 0.16, 9, 40), sprintMarkerMaterial);
+sprintMarkerRing.rotation.x = Math.PI / 2;
+sprintMarkerRing.position.y = 0.18;
+sprintMarker.add(sprintMarkerRing);
+const sprintMarkerColumn = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.16, 4.4, 10), sprintMarkerMaterial);
+sprintMarkerColumn.position.y = 2.2;
+sprintMarker.add(sprintMarkerColumn);
+const sprintMarkerCap = new THREE.Mesh(new THREE.ConeGeometry(0.58, 0.72, 9), sprintMarkerMaterial);
+sprintMarkerCap.position.y = 4.72;
+sprintMarker.add(sprintMarkerCap);
+sprintMarker.visible = false;
+scene.add(sprintMarker);
 
 
 // Add collision boundaries at the perimeter; the open entry remains passable.
@@ -2669,6 +2706,13 @@ function updateCityMinimap(dt) {
     ctx.beginPath(); ctx.arc(mx, mz, 5, 0, Math.PI * 2);
     ctx.fillStyle = '#54c4ed'; ctx.fill();
     ctx.strokeStyle = '#e4f8ff'; ctx.lineWidth = 1.2; ctx.stroke();
+  }
+  if (citySprintTrial.active) {
+    const checkpoint = citySprintTrial.checkpoints[citySprintTrial.checkpointIndex];
+    const mx = mapX(checkpoint.x), mz = mapZ(checkpoint.y);
+    ctx.beginPath(); ctx.arc(mx, mz, 5, 0, Math.PI * 2);
+    ctx.fillStyle = '#efbd69'; ctx.fill();
+    ctx.strokeStyle = '#fff1d2'; ctx.lineWidth = 1.2; ctx.stroke();
   }
 
   // Nearby traffic and pedestrians are shown as small moving blips.
@@ -3491,6 +3535,10 @@ function playNpcVoice(actor, line, ambient = false) {
 
 
 function startCityDeliveryMission(actor) {
+  if (citySprintTrial.active) {
+    playNpcVoice(actor, 'Finish Sierra’s time trial first. Your next checkpoint is marked on the city map.', false);
+    return true;
+  }
   if (cityMission.completed) {
     playNpcVoice(actor, 'Thanks again for helping with that delivery. The city is yours to explore.', false);
     return true;
@@ -3508,6 +3556,89 @@ function startCityDeliveryMission(actor) {
   syncPauseMenu(true);
   return true;
 }
+function startCitySprintTrial(actor) {
+  if (cityMission.active) {
+    playNpcVoice(actor, 'Finish the parcel run before starting the checkpoint route.', false);
+    return true;
+  }
+  if (citySprintTrial.active) {
+    const nextGate = citySprintTrial.checkpointIndex + 1;
+    playNpcVoice(actor, `You are already on the course. Gate ${nextGate} is marked on your map.`, false);
+    return true;
+  }
+  citySprintTrial.active = true;
+  citySprintTrial.completed = false;
+  citySprintTrial.failed = false;
+  citySprintTrial.startTime = clock.elapsedTime;
+  citySprintTrial.remaining = 135;
+  citySprintTrial.checkpointIndex = 0;
+  sprintMarker.visible = true;
+  sprintMarker.position.copy(citySprintTrial.checkpoints[0]);
+  cityMissionHud?.classList.add('visible');
+  cityMissionHud?.classList.remove('complete');
+  const kicker = cityMissionHud?.querySelector('.city-mission-kicker');
+  const title = cityMissionHud?.querySelector('strong');
+  if (kicker) kicker.textContent = 'CITY SPRINT · TIME TRIAL';
+  if (title) title.textContent = 'NORTHSIDE RUN';
+  if (cityMissionObjective) cityMissionObjective.textContent = 'CHECKPOINT 1 / 4 · 2:15';
+  const best = citySprintTrial.bestTime > 0 ? ` Your best is ${citySprintTrial.bestTime.toFixed(1)} seconds.` : '';
+  playNpcVoice(actor, 'Four checkpoints, one hundred and thirty-five seconds. Take the GT3 RS and hit every gate.' + best, false);
+  syncPauseMenu(true);
+  return true;
+}
+function updateCitySprintTrial(dt) {
+  sprintMarker.rotation.y += dt * 0.55;
+  sprintMarker.position.y = 0.06 + Math.sin(clock.elapsedTime * 2.4) * 0.11;
+  if (!citySprintTrial.active) return;
+  citySprintTrial.remaining = Math.max(0, 135 - (clock.elapsedTime - citySprintTrial.startTime));
+  const checkpoint = citySprintTrial.checkpoints[citySprintTrial.checkpointIndex];
+  sprintMarker.position.x = checkpoint.x;
+  sprintMarker.position.z = checkpoint.y;
+  const distance = Math.hypot(player.position.x - checkpoint.x, player.position.z - checkpoint.y);
+  if (cityMissionObjective) {
+    const minutes = Math.floor(citySprintTrial.remaining / 60);
+    const seconds = Math.floor(citySprintTrial.remaining % 60).toString().padStart(2, '0');
+    cityMissionObjective.textContent = `GATE ${citySprintTrial.checkpointIndex + 1} / 4 · ${Math.ceil(distance)} M · ${minutes}:${seconds}`;
+  }
+  if (distance <= 7.5) {
+    citySprintTrial.checkpointIndex += 1;
+    if (citySprintTrial.checkpointIndex >= citySprintTrial.checkpoints.length) {
+      citySprintTrial.active = false;
+      citySprintTrial.completed = true;
+      sprintMarker.visible = false;
+      const total = clock.elapsedTime - citySprintTrial.startTime;
+      const isBest = !citySprintTrial.bestTime || total < citySprintTrial.bestTime;
+      if (isBest) {
+        citySprintTrial.bestTime = total;
+        try { localStorage.setItem('projectGtaXSprintBest', total.toFixed(2)); } catch { /* local saves may be disabled */ }
+      }
+      cityMissionHud?.classList.add('complete');
+      const kicker = cityMissionHud?.querySelector('.city-mission-kicker');
+      const title = cityMissionHud?.querySelector('strong');
+      if (kicker) kicker.textContent = 'CITY SPRINT · COMPLETE';
+      if (title) title.textContent = isBest ? 'NEW PERSONAL BEST' : 'RUN COMPLETE';
+      if (cityMissionObjective) cityMissionObjective.textContent = `${total.toFixed(1)} SECONDS · BEST ${citySprintTrial.bestTime.toFixed(1)} S`;
+      const actor = ambientActors.find(item => item.name === 'Sierra');
+      if (actor) playNpcVoice(actor, isBest ? 'That was your fastest run. Nice driving.' : 'Good run. Come back and try to beat your personal best.', false);
+      syncPauseMenu(true);
+      return;
+    }
+    sprintMarker.position.copy(citySprintTrial.checkpoints[citySprintTrial.checkpointIndex]);
+  }
+  if (citySprintTrial.remaining <= 0) {
+    citySprintTrial.active = false;
+    citySprintTrial.failed = true;
+    sprintMarker.visible = false;
+    cityMissionHud?.classList.add('complete');
+    const kicker = cityMissionHud?.querySelector('.city-mission-kicker');
+    const title = cityMissionHud?.querySelector('strong');
+    if (kicker) kicker.textContent = 'CITY SPRINT · TIME UP';
+    if (title) title.textContent = 'TRY AGAIN';
+    if (cityMissionObjective) cityMissionObjective.textContent = `GATE ${citySprintTrial.checkpointIndex + 1} MISSED · BEST ${citySprintTrial.bestTime ? citySprintTrial.bestTime.toFixed(1) + ' S' : '--'}`;
+    syncPauseMenu(true);
+  }
+}
+
 function updateCityMission(dt) {
   cityMissionWaypoint.rotation.y += dt * 0.45;
   cityMissionWaypoint.position.y = 0.06 + Math.sin(clock.elapsedTime * 2.1) * 0.10;
@@ -3587,7 +3718,7 @@ function updateNpcInteraction() {
     npcInteractionHint?.classList.remove('visible');
     return;
   }
-  npcInteractionHint.textContent = `E  TALK TO ${String(nearby.name).toUpperCase()}`;
+  npcInteractionHint.textContent = nearby.name === 'Sierra' ? 'E  START CITY SPRINT' : `E  TALK TO ${String(nearby.name).toUpperCase()}`;
   npcInteractionHint.classList.add('visible');
 }
 
@@ -3595,6 +3726,7 @@ function interactWithNearestNpc() {
   const actor = getNearestNpc(4.3);
   if (!actor) return false;
   if (actor.name === 'Mason') return startCityDeliveryMission(actor);
+  if (actor.name === 'Sierra') return startCitySprintTrial(actor);
   const lines = actor.lines?.length ? actor.lines : ['Welcome to Project GTA X. Enjoy exploring the city.'];
   let line = lines[Math.floor(Math.random() * lines.length)];
   if (lines.length > 1 && actor.lastLine === line) line = lines[(lines.indexOf(line) + 1) % lines.length];
@@ -3989,6 +4121,7 @@ function animate(timestamp = 0) {
     updateAmbientActors(physicsDt);
     updateCityTraffic(physicsDt);
     updateCityMission(physicsDt);
+    updateCitySprintTrial(physicsDt);
   }
   updateEnvironment(dt);
   updateWeatherVisuals(dt);

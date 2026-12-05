@@ -1,3 +1,10 @@
+## 0.10.17 — City sprint time trial
+
+- Added Sierra, a new city character who offers a four-checkpoint driving time trial.
+- The route uses the existing city streets and minimap; the next checkpoint is highlighted as the player progresses.
+- Added a 135-second countdown, completion/failure feedback, and a locally saved personal-best time.
+- The time trial cannot run at the same time as the parcel delivery job.
+
 ## 0.10.16 — Rain ambience
 
 - Added a soft synthesized rainfall bed using a filtered, pre-generated noise buffer.
