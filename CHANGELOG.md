@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.9.2 — Living city and performance pass
+- Added a drivable original city sedan with enter/exit, steering, acceleration, reverse, braking, collision checks, and a chase camera.
+- Added three moving boulevard vehicles with basic yielding around the player and pedestrians.
+- Added four animated city pedestrians and an optional parcel-delivery objective with a live checkpoint and city-map marker.
+- Replaced the resort floor plan with a city map showing the player, vehicle, and active mission marker.
+- Added a live MPH/gear display while driving.
+- Batched repeated city windows with instanced meshes and cached repeated box geometry to reduce draw calls and allocations.
+- Set performance-first graphics defaults: 240 FPS cap, medium quality, shadows off, and antialiasing off.
+
 ## 0.9.1 — Project GTA X rebrand and arcade cleanup
 - Renamed the game, desktop product, window title, and Windows installer to Project GTA X.
 - Added the supplied GTA X Roleplay logo to the title screen, HUD, pause menu, and loading screen.

@@ -15,8 +15,8 @@ Project GTA X is configured for a Windows NSIS installer and in-app updates usin
 1. Create a GitHub repository named `Project-Casino` under the account that will own the game.
 2. In `package.json`, the GitHub owner is already set to `wateresports67-arch` in `package.json`.
 3. Push this project to that repository and enable GitHub Actions.
-4. Push a version tag matching the package version, for example `v0.9.1`. GitHub Actions will build the NSIS installer and publish the release assets/`latest.yml` used by the updater.
-5. For the next update, increase `version` in `package.json` (for example `0.9.1` to `0.9.2`), commit/push, then push the matching tag `v0.9.2`.
+4. Push a version tag matching the package version, for example `v0.9.2`. GitHub Actions will build the NSIS installer and publish the release assets/`latest.yml` used by the updater.
+5. For the next update, increase `version` in `package.json` (for example `0.9.2` to `0.9.3`), commit/push, then push the matching tag `v0.9.3`.
 
 The updater requires a published GitHub Release with the matching version tag and installer metadata. The regular Actions artifact is a downloadable build, not an automatic-update release.
 
