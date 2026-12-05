@@ -17,13 +17,15 @@ A downloadable Windows desktop **third-person open-world city roleplay game** bu
 - Indoor resort district, decorative table props, and a score-only arcade timing challenge
 - Grand atrium, skyline lounge, garden dining hall, gallery walk, and entrance hall
 - A populated casino floor with three staffed dealer stations and 12 seated table guests
-- Six additional walking guests/staff in the city's public areas
+- Six additional walking guests/staff in the resort's public areas
+- Four animated city pedestrians following original sidewalk routes and pausing safely when the drivable sedan approaches
 - Idle breathing, head turns, seated conversation gestures, dealer presentation gestures, and walking cycles
 - Nearby NPC interaction: approach a dealer or guest and press **E** for a voiced line and subtitle
 - NPC voice lines use the computer's built-in English speech voice when available; voice/master volume and subtitle settings apply, with subtitles as fallback
 - RyZe Studios splash and loading sequence, Project GTA X title screen, and the supplied GTA X Roleplay logo
 - **Online room multiplayer:** create a private six-character room code or join a friend's code
 - Up to 12 players per room; remote avatars interpolate smoothly and show player names
+- Performance-first defaults: 240 FPS cap, medium render scale, dynamic shadows off, and antialiasing off; all remain adjustable in Settings
 - No accounts, chat, credits, wagers, payouts, or real-money features
 - Full-screen classic open-world-inspired pause menu with MAP, BRIEF, STATS, ONLINE, SETTINGS, and GAME sections
 - City directory map with a live position marker, session timer, local/online player count, and room-code copy
