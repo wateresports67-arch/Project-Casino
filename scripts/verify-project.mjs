@@ -14,7 +14,7 @@ const main = read('src/main.js');
 const css = read('src/style.css');
 
 if (pkg.name !== 'project-gta-x') errors.push('package.json name must be project-gta-x.');
-if (pkg.version !== '0.9.3') errors.push(`Expected package version 0.9.3, found ${pkg.version}.`);
+if (pkg.version !== '0.9.4') errors.push(`Expected package version 0.9.4, found ${pkg.version}.`);
 if (pkg.main !== 'electron/main.cjs') errors.push('Electron entry point is missing or incorrect.');
 
 const ids = [...html.matchAll(/\bid=["']([^"']+)["']/g)].map(match => match[1]);
@@ -26,6 +26,9 @@ if (/casinoCredits|blackjackState|slots-spin|data-roulette-bet|roulette-wheel|bl
 if (!main.includes('function updateVehicleDriving') || !main.includes('function enterDrivableVehicle')) errors.push('Drivable vehicle controls are missing.');
 if (!main.includes('function startCityDeliveryMission') || !main.includes('function updateCityMission')) errors.push('City delivery objective logic is missing.');
 if (!main.includes('function createTrafficCar') || !main.includes('function updateCityTraffic')) errors.push('City traffic simulation is missing.');
+const trafficBlock = main.match(/const cityTraffic = \[([\s\S]*?)\];/);
+if (!trafficBlock || (trafficBlock[1].match(/createTrafficCar\(/g) || []).length < 6) errors.push('Expected six moving boulevard traffic cars.');
+if (!main.includes('const deviceScale = Math.min(window.devicePixelRatio || 1, 1.7)')) errors.push('Resize render scale is not capped consistently for performance.');
 if (!main.includes('function addInstancedBoxes') || !main.includes('new THREE.InstancedMesh')) errors.push('Instanced city façade rendering is missing.');
 if (!main.includes('function addDecorativeArcadeCabinet') || !main.includes('no buttons, credits, wagers')) errors.push('Decorative, non-interactive arcade cabinets are missing.');
 for (const match of main.matchAll(/document\.querySelector\(['"]#([^'"]+)['"]\)/g)) {
