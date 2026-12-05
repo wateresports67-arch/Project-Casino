@@ -1193,6 +1193,7 @@ for (let i = 0; i < 8; i++) {
   }
   box(0.18, 0.22, 0.08, cityWindowLit, [x + 2.12, 0.83, z - 0.5], { castShadow: false });
   box(0.18, 0.22, 0.08, cityWindowLit, [x + 2.12, 0.83, z + 0.5], { castShadow: false });
+  colliders.push({ minX: x - 2.2, maxX: x + 2.2, minZ: z - 1.05, maxZ: z + 1.05 });
 }
 
 
@@ -1291,9 +1292,9 @@ function createTrafficCar(x, z, heading, speed, color, direction) {
   return { group, wheels, speed, direction, zLane: z, minX: -104, maxX: 104 };
 }
 const cityTraffic = [
-  createTrafficCar(-88, 48.5, -Math.PI / 2, 8.8, 0x9b4036, 1),
-  createTrafficCar(88, 58, Math.PI / 2, 8.0, 0xd0d0c8, -1),
-  createTrafficCar(-28, 48.5, -Math.PI / 2, 7.4, 0x343e4a, 1)
+  createTrafficCar(-88, 51, -Math.PI / 2, 8.8, 0x9b4036, 1),
+  createTrafficCar(88, 55, Math.PI / 2, 8.0, 0xd0d0c8, -1),
+  createTrafficCar(-28, 51, -Math.PI / 2, 7.4, 0x343e4a, 1)
 ];
 function updateCityTraffic(dt) {
   for (const trafficCar of cityTraffic) {
