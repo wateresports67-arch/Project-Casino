@@ -1225,6 +1225,33 @@ createGuest(-192, 280, {
   name: 'Nia', role: 'pedestrian', lines: cityWalkerLines, speechPitch: 1.07
 });
 
+// Extra neighbourhood pedestrians with unique sidewalk loops and local chatter.
+const extendedWalkerLines = [
+  'The bus is usually quicker than walking all the way downtown.',
+  'I like this part of town when the sun starts going down.',
+  'That little park is a good place to get out of the noise.',
+  'The traffic lights have been working properly this week.',
+  'There is a decent cafe a couple of blocks from here.'
+];
+createGuest(-226, 142, { coat: 0x415b62, detail: 0xe6dbc8, skin: 0x946348, hair: 0x171717, pants: 0x252a31 },
+  [[-226, 142], [-132, 142], [-132, 158], [-226, 158]], 0.78,
+  { name: 'Rico', role: 'pedestrian', lines: extendedWalkerLines, speechPitch: 0.92 });
+createGuest(226, 158, { coat: 0x6a4b3c, detail: 0xe8ddcd, skin: 0xc18c6a, hair: 0x3b3029, pants: 0x25262c },
+  [[226, 158], [132, 158], [132, 142], [226, 142]], 0.74,
+  { name: 'Paige', role: 'pedestrian', lines: extendedWalkerLines, speechPitch: 1.12 });
+createGuest(-226, 242, { coat: 0x4a5369, detail: 0xd4d8d9, skin: 0xb47e60, hair: 0x251d19, pants: 0x23272d },
+  [[-226, 242], [-132, 242], [-132, 258], [-226, 258]], 0.82,
+  { name: 'Andre', role: 'pedestrian', lines: extendedWalkerLines, speechPitch: 0.98 });
+createGuest(226, 258, { coat: 0x56634a, detail: 0xe5d7be, skin: 0x956447, hair: 0x1a1715, pants: 0x292b2e },
+  [[226, 258], [132, 258], [132, 242], [226, 242]], 0.76,
+  { name: 'Tasha', role: 'pedestrian', lines: extendedWalkerLines, speechPitch: 1.06 });
+createGuest(-226, 342, { coat: 0x72504a, detail: 0xe5d6c5, skin: 0xc28b69, hair: 0x30251f, pants: 0x242b32 },
+  [[-226, 342], [-132, 342], [-132, 358], [-226, 358]], 0.72,
+  { name: 'Eli', role: 'pedestrian', lines: extendedWalkerLines, speechPitch: 0.94 });
+createGuest(226, 358, { coat: 0x384e5f, detail: 0xd5d9d6, skin: 0x9b6a4e, hair: 0x181819, pants: 0x262b32 },
+  [[226, 358], [132, 358], [132, 342], [226, 342]], 0.79,
+  { name: 'Noah', role: 'pedestrian', lines: extendedWalkerLines, speechPitch: 1.02 });
+
 // ORIGINAL OUTDOOR CITY DISTRICT
 // A walkable urban neighborhood surrounds the resort. All geometry is original
 // procedural scenery; no GTA V map, character, or extracted game assets are used.
@@ -1415,12 +1442,17 @@ function updateEnvironment(dt) {
   hemi.intensity = 0.34 + daylight * 0.92;
   cityWindowLit.emissiveIntensity = 0.16 + (1 - daylight) * 0.48;
   lampGlow.emissiveIntensity = 0.62 + (1 - daylight) * 1.05;
+  vehicleLamp.emissiveIntensity = 0.35 + (1 - daylight) * 2.15;
+  vehicleTailLamp.emissiveIntensity = 0.35 + (1 - daylight) * 1.25;
 }
+const swayingTreeCrowns = [];
 for (const side of [-1, 1]) {
   for (let z = 38; z <= 395; z += 18) {
     const x = side * 18;
     cylinder(0.16, 0.21, 3.1, treeTrunkMat, [x, 1.55, z], 9);
-    sphere(1.35, treeLeafMat, [x, 3.55, z], [1.0, 1.25, 1.0]);
+    const crown = sphere(1.35, treeLeafMat, [x, 3.55, z], [1.0, 1.25, 1.0]);
+    crown.castShadow = false;
+    swayingTreeCrowns.push({ mesh: crown, phase: z * 0.17 + side * 1.9 });
     const lampX = side * 11.5;
     cylinder(0.07, 0.11, 5.6, lampMat, [lampX, 2.8, z + 5], 8);
     box(1.05, 0.12, 0.3, lampMat, [lampX + side * 0.35, 5.5, z + 5]);
@@ -1595,6 +1627,67 @@ addStorefrontSign(-77, 70.0, 'NORTHSIDE MARKET', '#c88b56');
 addStorefrontSign(77, 70.0, 'AUTO SERVICE', '#7f9eb2');
 addStorefrontSign(-43, 71.5, 'CORNER CAFE', '#83a68e');
 addStorefrontSign(43, 71.5, 'CITY CLEANERS', '#c08f9a');
+
+// Glass bus shelters with benches, route signs, and neighbourhood stop furniture.
+const shelterGlass = new THREE.MeshStandardMaterial({ color: 0x6f9aaa, roughness: 0.20, metalness: 0.28, transparent: true, opacity: 0.28 });
+const shelterMetal = new THREE.MeshStandardMaterial({ color: 0x333e43, roughness: 0.48, metalness: 0.62 });
+const shelterSeat = new THREE.MeshStandardMaterial({ color: 0x454b4d, roughness: 0.82 });
+const busStopBlue = new THREE.MeshStandardMaterial({ color: 0x2d7187, roughness: 0.66, metalness: 0.22 });
+const busShelterPositions = [[-15.5, 139], [15.5, 161], [-15.5, 339]];
+for (const [x, z] of busShelterPositions) {
+  const shelter = new THREE.Group();
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(5.4, 0.18, 2.25), shelterMetal);
+  roof.position.y = 2.75;
+  shelter.add(roof);
+  const back = new THREE.Mesh(new THREE.BoxGeometry(5.15, 2.05, 0.075), shelterGlass);
+  back.position.set(0, 1.65, 1.05);
+  shelter.add(back);
+  for (const side of [-1, 1]) {
+    const panel = new THREE.Mesh(new THREE.BoxGeometry(0.075, 2.0, 1.95), shelterGlass);
+    panel.position.set(side * 2.55, 1.62, 0.03);
+    shelter.add(panel);
+    const support = new THREE.Mesh(new THREE.BoxGeometry(0.11, 2.8, 0.11), shelterMetal);
+    support.position.set(side * 2.62, 1.4, 1.0);
+    shelter.add(support);
+  }
+  const bench = new THREE.Mesh(new THREE.BoxGeometry(3.65, 0.13, 0.48), shelterSeat);
+  bench.position.set(0, 0.67, 0.47);
+  shelter.add(bench);
+  for (let slat = 0; slat < 4; slat += 1) {
+    const backSlat = new THREE.Mesh(new THREE.BoxGeometry(3.65, 0.09, 0.08), shelterSeat);
+    backSlat.position.set(0, 1.02 + slat * 0.22, 0.88);
+    shelter.add(backSlat);
+  }
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.075, 2.6, 8), shelterMetal);
+  pole.position.set(-3.35, 1.3, 0.15);
+  shelter.add(pole);
+  const stopSign = new THREE.Mesh(new THREE.BoxGeometry(0.85, 1.0, 0.10), busStopBlue);
+  stopSign.position.set(-3.35, 2.48, 0.15);
+  shelter.add(stopSign);
+  const label = new THREE.Mesh(new THREE.PlaneGeometry(0.68, 0.50),
+    new THREE.MeshBasicMaterial({ map: textTexture('BUS', {width:256,height:192,fontSize:78,color:'#f5f2e9',background:'#245b70'}), toneMapped:false }));
+  label.position.set(-3.35, 2.48, 0.211);
+  shelter.add(label);
+  shelter.position.set(x, 0, z);
+  scene.add(shelter);
+}
+
+// Newspaper boxes and parking sign posts along the outer pavements.
+const newspaperRed = new THREE.MeshStandardMaterial({ color: 0x9d443b, roughness: 0.78 });
+for (const [x, z, direction] of [[-29, 94, 1], [29, 194, -1], [-29, 294, 1], [29, 394, -1]]) {
+  const cabinet = new THREE.Mesh(new THREE.BoxGeometry(0.72, 1.15, 0.55), newspaperRed);
+  cabinet.position.set(x, 0.58, z);
+  scene.add(cabinet);
+  const slot = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.055, 0.025), shelterMetal);
+  slot.position.set(x, 0.88, z - direction * 0.29);
+  scene.add(slot);
+  const post = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.07, 1.2, 8), shelterMetal);
+  post.position.set(x + 1.0, 0.6, z);
+  scene.add(post);
+  const parking = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.72, 0.055), busStopBlue);
+  parking.position.set(x + 1.0, 1.52, z);
+  scene.add(parking);
+}
 
 // Parked vehicles are decorative traffic props along the curb.
 const carPaints = [0x26394b, 0x777b80, 0x25282d, 0x8c3e32, 0xc3b99f, 0x31564d];
@@ -1791,9 +1884,49 @@ const cityTraffic = [
   createTrafficCar(188, 55, Math.PI / 2, 8.4, 0x6a7967, -1),
   createTrafficCar(20, 55, Math.PI / 2, 7.2, 0x8a6b54, -1)
 ];
+const trafficSignalCycle = { duration: 18, phase: 0, greenDirection: 1 };
+const signalLenses = [];
+const signalHousing = new THREE.MeshStandardMaterial({ color: 0x171d20, roughness: 0.78, metalness: 0.18 });
+const signalPoleMaterial = new THREE.MeshStandardMaterial({ color: 0x303a3e, roughness: 0.55, metalness: 0.60 });
+const redSignalMaterial = new THREE.MeshStandardMaterial({ color: 0x4c1715, emissive: 0x160302, emissiveIntensity: 0.2 });
+const amberSignalMaterial = new THREE.MeshStandardMaterial({ color: 0x51401a, emissive: 0x1a1102, emissiveIntensity: 0.2 });
+const greenSignalMaterial = new THREE.MeshStandardMaterial({ color: 0x164b2e, emissive: 0x021b0b, emissiveIntensity: 0.2 });
+for (const [x, z, direction] of [[-9, 43, 1], [9, 63, -1], [-9, 63, 1], [9, 43, -1]]) {
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.13, 6.2, 9), signalPoleMaterial);
+  pole.position.set(x, 3.1, z);
+  scene.add(pole);
+  const housing = new THREE.Mesh(new THREE.BoxGeometry(0.52, 1.45, 0.42), signalHousing);
+  housing.position.set(x, 5.05, z);
+  scene.add(housing);
+  for (let lensIndex = 0; lensIndex < 3; lensIndex += 1) {
+    const material = [redSignalMaterial, amberSignalMaterial, greenSignalMaterial][lensIndex];
+    const lens = new THREE.Mesh(new THREE.SphereGeometry(0.145, 12, 10), material);
+    lens.position.set(x, 5.50 - lensIndex * 0.44, z + (direction === 1 ? -0.224 : 0.224));
+    scene.add(lens);
+    signalLenses.push({ color: lensIndex, direction });
+  }
+}
+function updateTrafficSignalVisuals(dt) {
+  trafficSignalCycle.phase = (trafficSignalCycle.phase + dt) % trafficSignalCycle.duration;
+  trafficSignalCycle.greenDirection = trafficSignalCycle.phase < 8 ? 1 :
+    trafficSignalCycle.phase < 10 ? 0 : -1;
+  for (const signal of signalLenses) {
+    const active = signal.color === 0 ? trafficSignalCycle.greenDirection !== signal.direction :
+      signal.color === 1 ? trafficSignalCycle.phase >= 8 && trafficSignalCycle.phase < 10 :
+      trafficSignalCycle.greenDirection === signal.direction;
+    const materials = [redSignalMaterial, amberSignalMaterial, greenSignalMaterial];
+    materials[signal.color].emissiveIntensity = active ? 2.0 : 0.14;
+  }
+}
 function updateCityTraffic(dt) {
   for (const trafficCar of cityTraffic) {
-    const nextX = trafficCar.group.position.x + trafficCar.speed * trafficCar.direction * dt;
+    const stopLine = trafficCar.direction > 0 ? -8 : 8;
+    const distanceToSignal = (stopLine - trafficCar.group.position.x) * trafficCar.direction;
+    const signalRed = trafficSignalCycle.greenDirection !== trafficCar.direction;
+    const shouldStop = signalRed && distanceToSignal > 0 && distanceToSignal < 8.5;
+    trafficCar.currentSpeed = THREE.MathUtils.damp(trafficCar.currentSpeed ?? trafficCar.speed,
+      shouldStop ? 0 : trafficCar.speed, shouldStop ? 5.5 : 2.8, dt);
+    const nextX = trafficCar.group.position.x + trafficCar.currentSpeed * trafficCar.direction * dt;
     const wraps = trafficCar.direction > 0 ? nextX > trafficCar.maxX : nextX < trafficCar.minX;
     if (wraps) {
       trafficCar.group.position.x = trafficCar.direction > 0 ? trafficCar.minX : trafficCar.maxX;
@@ -1813,7 +1946,7 @@ function updateCityTraffic(dt) {
         trafficCar.group.position.x = nextX;
       }
     }
-    for (const wheel of trafficCar.wheels) wheel.rotation.x += trafficCar.speed * dt / 0.39;
+    for (const wheel of trafficCar.wheels) wheel.rotation.x += (trafficCar.currentSpeed ?? trafficCar.speed) * dt / 0.39;
   }
 }
 
@@ -3142,6 +3275,12 @@ function animate(timestamp = 0) {
     updateCityMission(physicsDt);
   }
   updateEnvironment(dt);
+  updateTrafficSignalVisuals(dt);
+  for (const tree of swayingTreeCrowns) {
+    const breeze = Math.sin(clock.elapsedTime * 0.72 + tree.phase);
+    tree.mesh.rotation.z = breeze * 0.022;
+    tree.mesh.rotation.x = Math.cos(clock.elapsedTime * 0.58 + tree.phase) * 0.016;
+  }
   updateAvatar(dt);
   updateCameraRig(dt);
   updateNpcInteraction();

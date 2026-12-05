@@ -14,7 +14,7 @@ const main = read('src/main.js');
 const css = read('src/style.css');
 
 if (pkg.name !== 'project-gta-x') errors.push('package.json name must be project-gta-x.');
-if (pkg.version !== '0.10.5') errors.push(`Expected package version 0.10.5, found ${pkg.version}.`);
+if (pkg.version !== '0.10.6') errors.push(`Expected package version 0.10.6, found ${pkg.version}.`);
 if (pkg.main !== 'electron/main.cjs') errors.push('Electron entry point is missing or incorrect.');
 
 const ids = [...html.matchAll(/\bid=["']([^"']+)["']/g)].map(match => match[1]);
@@ -36,7 +36,11 @@ if (!main.includes('new THREE.InstancedMesh(grassBladeGeometry') || !main.includ
 if (!css.includes('.character-switch-toast.visible')) errors.push('Character selection feedback styling is missing.');
 if (!main.includes('function startCityDeliveryMission') || !main.includes('function updateCityMission')) errors.push('City delivery objective logic is missing.');
 if (!main.includes('function createTrafficCar') || !main.includes('function updateCityTraffic')) errors.push('City traffic simulation is missing.');
-if ((main.match(/role: 'pedestrian'/g) || []).length < 6) errors.push('Expected six animated city pedestrians.');
+if (!main.includes('function updateTrafficSignalVisuals') || !main.includes('trafficSignalCycle')) errors.push('Working traffic signal cycle is missing.');
+if (!main.includes('busShelterPositions') || !main.includes('busShelterPositions =')) errors.push('Bus shelters and route signage are missing.');
+if (!main.includes('swayingTreeCrowns') || !main.includes('tree.mesh.rotation.z')) errors.push('Subtle tree wind movement is missing.');
+
+if ((main.match(/role: 'pedestrian'/g) || []).length < 12) errors.push('Expected twelve animated city pedestrians.');
 const trafficBlock = main.match(/const cityTraffic = \[([\s\S]*?)\];/);
 if (!trafficBlock || (trafficBlock[1].match(/createTrafficCar\(/g) || []).length < 6) errors.push('Expected six moving boulevard traffic cars.');
 if (!main.includes('const deviceScale = Math.min(window.devicePixelRatio || 1, 1.7)')) errors.push('Resize render scale is not capped consistently for performance.');

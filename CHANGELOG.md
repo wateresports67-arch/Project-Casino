@@ -1,3 +1,11 @@
+## 0.10.6 — Livelier streets and ambient city behaviour
+
+- Added six more pedestrians with their own routes and neighbourhood dialogue.
+- Added three glass bus shelters, benches, route signs, newspaper boxes, and parking signs.
+- Added a timed two-way traffic signal; cars ease to a stop at the boulevard crossing and move when their direction receives green.
+- Added subtle tree-crown movement from a light breeze and day/night-responsive headlights and taillights.
+- Kept grass instanced and street props low-cost.
+
 ## 0.10.5 — City detail, GT3 RS-style car, and character switching
 
 ### 0.10.5 polish
