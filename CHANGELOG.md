@@ -1,3 +1,11 @@
+## 0.10.13 — Dynamic weather and wet-road handling
+
+- Added clear, overcast, and rainy weather modes, saved between sessions and cycled with **G**.
+- Added a single-draw rain streak system and scattered road puddles; the effect only renders outdoors near the player.
+- Wet weather darkens asphalt, adds a slick sheen, and slightly reduces tyre grip and braking response.
+- Cloud cover and rain soften daylight and increase atmospheric haze.
+- Weather particles use one line-segment draw call and a fixed particle count.
+
 ## 0.10.12 — Suspension and traffic impact response
 
 - Replaced shared sine-wave wheel bounce with four independent spring-damper suspension targets.

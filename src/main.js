@@ -191,6 +191,7 @@ document.querySelector('#pause-return-title').addEventListener('click', () => {
   // The title screen no longer depends on optional artwork files.
 });
 const locationLabel = document.querySelector('#location-label');
+const weatherIndicator = document.querySelector('#weather-indicator');
 const fpsCounter = document.querySelector('#fps-counter');
 const hud = document.querySelector('#hud');
 const viewModeLabel = document.querySelector('#view-mode-label');
@@ -1256,6 +1257,13 @@ createGuest(226, 358, { coat: 0x384e5f, detail: 0xd5d9d6, skin: 0x9b6a4e, hair: 
 // A walkable urban neighborhood surrounds the resort. All geometry is original
 // procedural scenery; no GTA V map, character, or extracted game assets are used.
 const cityAsphalt = new THREE.MeshStandardMaterial({ color: 0x30363d, roughness: 0.96 });
+const dryAsphaltColor = cityAsphalt.color.clone();
+const wetAsphaltColor = new THREE.Color(0x202a32);
+const weatherSavedMode = localStorage.getItem('projectGtaXWeather');
+const weatherState = {
+  mode: ['clear', 'cloudy', 'rain'].includes(weatherSavedMode) ? weatherSavedMode : 'clear',
+  wetness: 0, windX: -1.35, windZ: 0.72
+};
 const cityConcrete = new THREE.MeshStandardMaterial({ color: 0x777b7d, roughness: 0.94 });
 const cityPaint = new THREE.MeshStandardMaterial({ color: 0xd9d6c8, roughness: 0.8 });
 const cityGlass = new THREE.MeshStandardMaterial({ color: 0x456477, roughness: 0.22, metalness: 0.32, emissive: 0x152b39, emissiveIntensity: 0.18 });
@@ -1492,6 +1500,105 @@ function updateEnvironment(dt) {
   vehicleLamp.emissiveIntensity = (0.35 + (1 - daylight) * 2.15) * Math.max(0.28, 1 - vehicle.damage * 0.006);
   vehicleTailLamp.emissiveIntensity = 0.45 + (1 - daylight) * 1.10 + (vehicle.occupied && (vehicle.braking || vehicle.handbrake) ? 0.85 : 0);
 }
+const rainDropCount = 680;
+const rainPositions = new Float32Array(rainDropCount * 6);
+const rainDrops = Array.from({ length: rainDropCount }, () => ({ x:0, y:0, z:0, ready:false }));
+const rainGeometry = new THREE.BufferGeometry();
+rainGeometry.setAttribute('position', new THREE.BufferAttribute(rainPositions, 3));
+const rainMaterial = new THREE.LineBasicMaterial({
+  color: 0xb9d1dd, transparent: true, opacity: 0.34, depthWrite: false, toneMapped: false
+});
+const rainLines = new THREE.LineSegments(rainGeometry, rainMaterial);
+rainLines.frustumCulled = false;
+rainLines.visible = false;
+scene.add(rainLines);
+
+const puddleMaterial = new THREE.MeshStandardMaterial({
+  color: 0x405862, roughness: 0.12, metalness: 0.18, transparent: true, opacity: 0.36, depthWrite: false
+});
+const cityPuddles = [];
+for (const [x, z, sx, sz] of [
+  [-7.5, 86, 2.5, 1.0], [6.4, 112, 2.0, 0.8], [-8.1, 176, 2.8, 1.0],
+  [7.2, 218, 2.2, 0.9], [-7.0, 286, 2.5, 1.1], [7.7, 365, 2.1, 0.85],
+  [-27, 153, 1.35, 0.7], [27, 251, 1.6, 0.72]
+]) {
+  const puddle = new THREE.Mesh(new THREE.CircleGeometry(1, 24), puddleMaterial);
+  puddle.rotation.x = -Math.PI / 2;
+  puddle.position.set(x, 0.034, z);
+  puddle.scale.set(sx, sz, 1);
+  puddle.visible = false;
+  puddle.castShadow = false;
+  puddle.receiveShadow = false;
+  scene.add(puddle);
+  cityPuddles.push(puddle);
+}
+
+let weatherSeed = 0x39a7d1;
+function weatherRandom() {
+  weatherSeed = (weatherSeed * 1664525 + 1013904223) >>> 0;
+  return weatherSeed / 4294967296;
+}
+function resetRainDrop(drop) {
+  drop.x = player.position.x + (weatherRandom() - 0.5) * 54;
+  drop.y = player.position.y + 6 + weatherRandom() * 21;
+  drop.z = player.position.z + (weatherRandom() - 0.5) * 54;
+  drop.ready = true;
+}
+function syncWeatherLabel() {
+  if (!weatherIndicator) return;
+  weatherIndicator.textContent = weatherState.mode === 'rain' ? 'RAIN' :
+    weatherState.mode === 'cloudy' ? 'OVERCAST' : 'CLEAR';
+  weatherIndicator.dataset.weather = weatherState.mode;
+}
+function cycleWeatherMode() {
+  const modes = ['clear', 'cloudy', 'rain'];
+  weatherState.mode = modes[(modes.indexOf(weatherState.mode) + 1) % modes.length];
+  try { localStorage.setItem('projectGtaXWeather', weatherState.mode); } catch { /* local saves may be disabled */ }
+  syncWeatherLabel();
+}
+function updateWeatherVisuals(dt) {
+  const rainy = weatherState.mode === 'rain';
+  const cloudy = weatherState.mode === 'cloudy';
+  weatherState.wetness = THREE.MathUtils.damp(weatherState.wetness, rainy ? 1 : 0, 0.65, dt);
+  cityAsphalt.color.copy(dryAsphaltColor).lerp(wetAsphaltColor, weatherState.wetness * 0.42);
+  cityAsphalt.roughness = THREE.MathUtils.lerp(0.96, 0.23, weatherState.wetness);
+  cityAsphalt.metalness = THREE.MathUtils.lerp(0.015, 0.18, weatherState.wetness);
+  cityConcrete.roughness = THREE.MathUtils.lerp(0.94, 0.62, weatherState.wetness);
+  for (const puddle of cityPuddles) {
+    puddle.visible = weatherState.wetness > 0.06;
+    puddleMaterial.opacity = 0.36 * weatherState.wetness;
+  }
+  const lightScale = rainy ? 0.69 : cloudy ? 0.84 : 1;
+  mainLight.intensity *= lightScale;
+  hemi.intensity *= rainy ? 0.82 : cloudy ? 0.92 : 1;
+  if (scene.fog) scene.fog.density = 0.0025 + (rainy ? 0.00135 : cloudy ? 0.00045 : 0);
+  if (scene.background?.isColor && (rainy || cloudy)) {
+    scene.background.lerp(new THREE.Color(rainy ? 0x526775 : 0x708392), rainy ? 0.16 : 0.08);
+  }
+  const showRain = rainy && controls.isLocked && player.position.z >= 29.6;
+  rainLines.visible = showRain;
+  if (!showRain) return;
+  for (let i = 0; i < rainDropCount; i += 1) {
+    const drop = rainDrops[i];
+    if (!drop.ready) resetRainDrop(drop);
+    drop.x += weatherState.windX * dt;
+    drop.y -= 18 * dt;
+    drop.z += weatherState.windZ * dt;
+    const dx = drop.x - player.position.x, dz = drop.z - player.position.z;
+    if (drop.y < player.position.y - 1 || dx * dx + dz * dz > 34 * 34) resetRainDrop(drop);
+    const index = i * 6;
+    rainPositions[index] = drop.x;
+    rainPositions[index + 1] = drop.y;
+    rainPositions[index + 2] = drop.z;
+    rainPositions[index + 3] = drop.x + weatherState.windX * 0.045;
+    rainPositions[index + 4] = drop.y - 0.58;
+    rainPositions[index + 5] = drop.z + weatherState.windZ * 0.045;
+  }
+  rainGeometry.attributes.position.needsUpdate = true;
+}
+
+syncWeatherLabel();
+
 const swayingTreeCrowns = [];
 for (const side of [-1, 1]) {
   for (let z = 38; z <= 395; z += 18) {
@@ -2563,7 +2670,7 @@ function updateVehicleDriving(dt, pad, leftX, leftY) {
   if (handbrake) {
     vehicle.speed = THREE.MathUtils.damp(vehicle.speed, 0, 4.0, dt);
   } else if (braking) {
-    vehicle.speed = THREE.MathUtils.damp(vehicle.speed, 0, 15, dt);
+    vehicle.speed = THREE.MathUtils.damp(vehicle.speed, 0, 15 * (weatherState.mode === 'rain' ? 0.80 : 1), dt);
   } else if (throttle > 0.05) {
     if (vehicle.speed < -0.35) vehicle.speed = THREE.MathUtils.damp(vehicle.speed, 0, 10, dt);
     else vehicle.speed = Math.min(vehicle.maxForwardSpeed * engineHealth, vehicle.speed + 17.5 * engineHealth * throttle * dt);
@@ -2587,7 +2694,8 @@ function updateVehicleDriving(dt, pad, leftX, leftY) {
   // A lightweight tire model: steering creates lateral slip, while tire grip
   // progressively settles the chassis back toward the direction of travel.
   const desiredLateralSpeed = -vehicle.steering * Math.abs(vehicle.speed) * (handbrake ? 0.52 : 0.19);
-  const tireGrip = (handbrake ? 1.35 : braking ? 7.5 : 3.9 + speedRatio * 1.4) * tireHealth;
+  const weatherGrip = weatherState.mode === 'rain' ? 0.72 : weatherState.mode === 'cloudy' ? 0.94 : 1;
+  const tireGrip = (handbrake ? 1.35 : braking ? 7.5 : 3.9 + speedRatio * 1.4) * tireHealth * weatherGrip;
   vehicle.lateralSpeed = THREE.MathUtils.damp(vehicle.lateralSpeed, desiredLateralSpeed, tireGrip, dt);
   vehicleForward.set(0, 0, -1).applyAxisAngle(worldUp, vehicle.heading);
   vehicleRight.set(1, 0, 0).applyAxisAngle(worldUp, vehicle.heading);
@@ -3677,6 +3785,11 @@ window.addEventListener('keydown', (event) => {
     controls.unlock();
     return;
   }
+  if (event.code === 'KeyG' && !event.repeat && controls.isLocked) {
+    cycleWeatherMode();
+    event.preventDefault();
+    return;
+  }
   if (!event.repeat && controls.isLocked && vehicle.occupied &&
       ['KeyZ', 'KeyX', 'KeyC'].includes(event.code)) {
     vehicle.indicator = event.code === 'KeyZ'
@@ -3751,6 +3864,7 @@ function animate(timestamp = 0) {
     updateCityMission(physicsDt);
   }
   updateEnvironment(dt);
+  updateWeatherVisuals(dt);
   updateTrafficSignalVisuals(dt);
   updateVehicleSignalLights(dt);
   updateVehicleAudio();

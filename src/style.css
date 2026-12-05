@@ -1158,3 +1158,19 @@ h2 { font-size: 54px; }
 
 /* 0.10.10 indicator and hazard-light controls. */
 .vehicle-controls-hint { white-space:normal; flex-wrap:wrap; justify-content:center; max-width:min(720px,calc(100vw - 24px)); line-height:1.7; }
+
+/* 0.10.13 dynamic weather indicator. */
+.weather-indicator {
+  position:absolute; top:22px; right:28px; padding:7px 10px;
+  border:1px solid rgba(255,255,255,.16); border-radius:3px;
+  background:rgba(8,13,18,.58); color:rgba(236,240,237,.74);
+  font:800 8px/1 'DM Sans',sans-serif; letter-spacing:.18em;
+  backdrop-filter:blur(10px); transition:color 180ms ease,border-color 180ms ease;
+}
+.weather-indicator[data-weather="cloudy"] { color:#c9d2d5; border-color:rgba(183,203,211,.34); }
+.weather-indicator[data-weather="rain"] { color:#b9d8e8; border-color:rgba(125,184,210,.48); }
+#hud:not(.active) .weather-indicator { opacity:0; }
+@media(max-width:760px) {
+  .weather-indicator { top:14px; right:12px; font-size:7px; }
+  .bottom-left#help-hint { white-space:normal; max-width:calc(100vw - 24px); line-height:1.7; }
+}
